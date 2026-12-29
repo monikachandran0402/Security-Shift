@@ -246,6 +246,10 @@
     color: var(--light-red);
   }
 
+  .status-badge[data-state="warning"] {
+    color: var(--light-yellow);
+  }
+
   .control-strip {
     display: flex;
     flex-wrap: wrap;
@@ -541,7 +545,7 @@
 
   .level-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
   }
 

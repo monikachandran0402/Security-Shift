@@ -19,6 +19,8 @@
     ELECTRIC_CYCLE_SEC: 3.0,
     ELECTRIC_ON_SEC: 1.5,
     ELECTRIC_WARN_SEC: 0.65,
+    ROBOT_STEP_SEC: 1.05,
+    DETECTION_GRACE_SEC: 0.45,
     COMPLETING_DURATION_SEC: 0.95,
     MAX_DT_SEC: 0.05,
     TILES: Object.freeze({
@@ -29,6 +31,7 @@
       HAZARD: 4,
       DOOR_CLOSED: 5,
       DOOR_OPEN: 6,
+      HIDING_ZONE: 7,
     }),
     STATES: Object.freeze({
       MAIN_MENU: 'MAIN_MENU',
@@ -191,6 +194,81 @@
         [1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 2, 0, 1],
         [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
         [1, 0, 2, 0, 1, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      ],
+    },
+    {
+      id: 3,
+      code: '04 // BLIND SPOT',
+      name: 'Blind Spot',
+      description: 'Evade patrolling robots, spotlights, and shifting barriers using hiding zones.',
+      cyclePhaseSec: 1.6,
+      start: { col: 1, row: 10 },
+      cameras: [],
+      spotlights: [
+        { col: 7, row: 6, range: 3, schedule: ['LEFT', 'UP', 'RIGHT', 'DOWN'] },
+        { col: 15, row: 3, range: 3, schedule: ['DOWN', 'LEFT', 'UP', 'RIGHT'] },
+      ],
+      robots: [
+        {
+          stepSec: 1.05,
+          path: [
+            { col: 3, row: 8 },
+            { col: 4, row: 8 },
+            { col: 5, row: 8 },
+            { col: 6, row: 8 },
+            { col: 5, row: 8 },
+            { col: 4, row: 8 },
+          ],
+        },
+        {
+          stepSec: 0.9,
+          path: [
+            { col: 11, row: 5 },
+            { col: 12, row: 5 },
+            { col: 13, row: 5 },
+            { col: 14, row: 5 },
+            { col: 13, row: 5 },
+            { col: 12, row: 5 },
+          ],
+        },
+      ],
+      movingObstacles: [
+        {
+          schedule: [
+            [{ col: 9, row: 6 }],
+            [{ col: 9, row: 5 }],
+            [{ col: 9, row: 6 }],
+            [{ col: 9, row: 7 }],
+          ],
+        },
+        {
+          schedule: [
+            [{ col: 13, row: 2 }],
+            [{ col: 13, row: 3 }],
+            [{ col: 13, row: 2 }],
+            [{ col: 13, row: 3 }],
+          ],
+        },
+      ],
+      hints: [
+        { col: 3, row: 9, text: 'HIDE' },
+        { col: 10, row: 8, text: 'HIDE' },
+        { col: 12, row: 3, text: 'HIDE' },
+        { col: 18, row: 2, text: 'EXIT' },
+      ],
+      layout: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 7, 0, 0, 0, 0, 1, 0, 1],
+        [1, 1, 5, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 1],
+        [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 7, 0, 1, 1, 0, 2, 0, 0, 0, 1],
+        [1, 0, 1, 7, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 1],
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
       ],
     },
@@ -368,17 +446,22 @@
     constructor() {
       this.cycleTime = 0;
       this.electricTime = 0;
+      this.phaseSec = CONFIG.CYCLE_PHASE_SEC;
       this.cameras = [];
       this.movingLasers = [];
       this.rotatingLasers = [];
       this.pressurePlates = [];
       this.electricFloors = [];
+      this.spotlights = [];
+      this.robots = [];
+      this.movingObstacles = [];
       this.circuits = new Map();
     }
 
     loadHazards(level) {
       this.cycleTime = 0;
       this.electricTime = 0;
+      this.phaseSec = level.cyclePhaseSec ?? CONFIG.CYCLE_PHASE_SEC;
       this.cameras = (level.cameras ?? []).map((def) => ({
         col: def.col,
         row: def.row,
@@ -394,6 +477,21 @@
         range: def.range,
         schedule: [...def.schedule],
       }));
+      this.spotlights = (level.spotlights ?? []).map((def) => ({
+        col: def.col,
+        row: def.row,
+        range: def.range,
+        schedule: [...def.schedule],
+      }));
+      this.robots = (level.robots ?? []).map((def) => ({
+        path: def.path.map((p) => ({ ...p })),
+        stepSec: def.stepSec ?? CONFIG.ROBOT_STEP_SEC,
+        timer: 0,
+        index: 0,
+      }));
+      this.movingObstacles = (level.movingObstacles ?? []).map((def) => ({
+        schedule: def.schedule.map((cells) => cells.map((c) => ({ ...c }))),
+      }));
       this.pressurePlates = (level.pressurePlates ?? []).map((p) => ({ ...p, active: false }));
       this.electricFloors = (level.electricFloors ?? []).map((f) => ({ ...f }));
       this.circuits.clear();
@@ -403,9 +501,18 @@
     }
 
     update(dt) {
-      const totalDuration = CONFIG.CYCLE_PHASE_SEC * CONFIG.CYCLE_PHASE_COUNT;
+      const totalDuration = this.phaseSec * CONFIG.CYCLE_PHASE_COUNT;
       this.cycleTime = (this.cycleTime + dt) % totalDuration;
       this.electricTime = (this.electricTime + dt) % CONFIG.ELECTRIC_CYCLE_SEC;
+
+      for (const robot of this.robots) {
+        if (robot.path.length < 2) continue;
+        robot.timer += dt;
+        if (robot.timer >= robot.stepSec) {
+          robot.timer -= robot.stepSec;
+          robot.index = (robot.index + 1) % robot.path.length;
+        }
+      }
     }
 
     handlePlayerStep(col, row, sound) {
@@ -429,19 +536,54 @@
     }
 
     getCycleInfo() {
-      const totalDuration = CONFIG.CYCLE_PHASE_SEC * CONFIG.CYCLE_PHASE_COUNT;
-      const phaseIndex = Math.floor(this.cycleTime / CONFIG.CYCLE_PHASE_SEC);
+      const totalDuration = this.phaseSec * CONFIG.CYCLE_PHASE_COUNT;
+      const phaseIndex = Math.floor(this.cycleTime / this.phaseSec);
       const nextPhaseIndex = (phaseIndex + 1) % CONFIG.CYCLE_PHASE_COUNT;
-      const timeInPhase = this.cycleTime % CONFIG.CYCLE_PHASE_SEC;
-      const timeRemaining = CONFIG.CYCLE_PHASE_SEC - timeInPhase;
+      const timeInPhase = this.cycleTime % this.phaseSec;
+      const timeRemaining = this.phaseSec - timeInPhase;
 
       return {
         phaseIndex,
         nextPhaseIndex,
-        phaseProgress: timeInPhase / CONFIG.CYCLE_PHASE_SEC,
+        phaseProgress: timeInPhase / this.phaseSec,
         cycleProgress: this.cycleTime / totalDuration,
         isWarning: timeRemaining <= CONFIG.CYCLE_WARNING_SEC,
       };
+    }
+
+    isBlockedByObstacle(col, row) {
+      const { phaseIndex } = this.getCycleInfo();
+      for (const obs of this.movingObstacles) {
+        const cells = obs.schedule[phaseIndex] ?? [];
+        if (cells.some((c) => c.col === col && c.row === row)) return true;
+      }
+      return false;
+    }
+
+    getSpotlightTiles(spot, direction, map) {
+      if (!direction || direction === 'OFF') return [];
+      const vec = DIRECTION_VECTORS[direction];
+      const perp = { dx: vec.dy, dy: vec.dx };
+      const tiles = [];
+
+      for (let step = 1; step <= spot.range; step++) {
+        const centerCol = spot.col + vec.dx * step;
+        const centerRow = spot.row + vec.dy * step;
+        if (!map.isInside(centerCol, centerRow) || map.getTile(centerCol, centerRow) === CONFIG.TILES.WALL) {
+          break;
+        }
+        tiles.push({ col: centerCol, row: centerRow });
+        if (step >= 2) {
+          for (const side of [-1, 1]) {
+            const sc = centerCol + perp.dx * side;
+            const sr = centerRow + perp.dy * side;
+            if (map.isInside(sc, sr) && map.getTile(sc, sr) !== CONFIG.TILES.WALL) {
+              tiles.push({ col: sc, row: sr });
+            }
+          }
+        }
+      }
+      return tiles;
     }
 
     getBeamTiles(cam, direction, map) {
@@ -486,7 +628,119 @@
         if (floor.circuit === 'TIMED' && timed.isLive) return true;
         if (floor.circuit !== 'TIMED' && this.circuits.get(floor.circuit)) return true;
       }
+
+      // Hiding zones shield against spotlights
+      const inHidingZone = map.getTile(playerCol, playerRow) === CONFIG.TILES.HIDING_ZONE;
+      if (!inHidingZone) {
+        for (const spot of this.spotlights) {
+          const dir = spot.schedule[phaseIndex];
+          const tiles = this.getSpotlightTiles(spot, dir, map);
+          if (tiles.some((t) => t.col === playerCol && t.row === playerRow)) {
+            return true;
+          }
+        }
+      }
+
+      for (const robot of this.robots) {
+        const pos = robot.path[robot.index];
+        if (pos && pos.col === playerCol && pos.row === playerRow) {
+          return true;
+        }
+      }
       return false;
+    }
+
+    renderMovingObstacles(ctx, info) {
+      const size = CONFIG.TILE_SIZE;
+      for (const obs of this.movingObstacles) {
+        const activeCells = obs.schedule[info.phaseIndex] ?? [];
+        const nextCells = obs.schedule[info.nextPhaseIndex] ?? [];
+
+        ctx.save();
+        ctx.strokeStyle = info.isWarning ? 'rgba(251, 191, 36, 0.55)' : 'rgba(251, 191, 36, 0.2)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        for (const c of nextCells) {
+          ctx.strokeRect(c.col * size + 5, c.row * size + 5, size - 10, size - 10);
+        }
+        ctx.restore();
+
+        for (const c of activeCells) {
+          const x = c.col * size;
+          const y = c.row * size;
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(x + 3, y + 3, size - 6, size - 6);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, y + 4, size - 8, size - 8);
+        }
+      }
+    }
+
+    renderSpotlights(ctx, map, info) {
+      const size = CONFIG.TILE_SIZE;
+      for (const spot of this.spotlights) {
+        const dir = spot.schedule[info.phaseIndex];
+        const nextDir = spot.schedule[info.nextPhaseIndex];
+
+        if (nextDir && nextDir !== dir) {
+          const nextTiles = this.getSpotlightTiles(spot, nextDir, map);
+          ctx.save();
+          ctx.strokeStyle = info.isWarning ? 'rgba(251, 191, 36, 0.55)' : 'rgba(251, 191, 36, 0.2)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          for (const t of nextTiles) {
+            ctx.strokeRect(t.col * size + 4, t.row * size + 4, size - 8, size - 8);
+          }
+          ctx.restore();
+        }
+
+        const tiles = this.getSpotlightTiles(spot, dir, map);
+        for (const t of tiles) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+          ctx.fillRect(t.col * size + 2, t.row * size + 2, size - 4, size - 4);
+        }
+
+        const cx = (spot.col + 0.5) * size;
+        const cy = (spot.row + 0.5) * size;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    renderRobots(ctx) {
+      const size = CONFIG.TILE_SIZE;
+      for (const robot of this.robots) {
+        if (robot.path.length === 0) continue;
+        const cur = robot.path[robot.index];
+        const next = robot.path[(robot.index + 1) % robot.path.length];
+        const t = Math.min(1, robot.timer / robot.stepSec);
+        const smooth = t * t * (3 - 2 * t);
+
+        // Next patrol tile preview
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(next.col * size + 10, next.row * size + 10, size - 20, size - 20);
+        ctx.restore();
+
+        const rx = (cur.col + (next.col - cur.col) * smooth * 0.25 + 0.5) * size;
+        const ry = (cur.row + (next.row - cur.row) * smooth * 0.25 + 0.5) * size;
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(rx - 13, ry - 13, 26, 26);
+        ctx.strokeStyle = '#ff3b5c';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rx - 13, ry - 13, 26, 26);
+
+        ctx.fillStyle = '#ff3b5c';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     renderElectricSystems(ctx) {
@@ -639,8 +893,11 @@
       const size = CONFIG.TILE_SIZE;
       const info = this.getCycleInfo();
       this.renderElectricSystems(ctx);
+      this.renderMovingObstacles(ctx, info);
+      this.renderSpotlights(ctx, map, info);
       this.renderMovingLasers(ctx, info);
       this.renderRotatingLasers(ctx, map, info);
+      this.renderRobots(ctx);
 
       for (const cam of this.cameras) {
         const currentDir = cam.schedule[info.phaseIndex];
@@ -731,7 +988,12 @@
   class FacilityMap {
     constructor(layout) {
       this.doors = new Map();
+      this.obstacleChecker = null;
       this.loadLayout(layout);
+    }
+
+    setObstacleChecker(fn) {
+      this.obstacleChecker = fn;
     }
 
     loadLayout(layout) {
@@ -764,6 +1026,7 @@
     }
 
     isWalkable(col, row) {
+      if (this.obstacleChecker?.(col, row)) return false;
       const tile = this.getTile(col, row);
       return (
         tile !== CONFIG.TILES.WALL &&
@@ -808,6 +1071,8 @@
 
           if (tile === CONFIG.TILES.HAZARD) {
             this.drawHazardTile(ctx, x, y, size);
+          } else if (tile === CONFIG.TILES.HIDING_ZONE) {
+            this.drawHidingTile(ctx, x, y, size);
           } else if (tile === CONFIG.TILES.WALL) {
             this.drawWallTile(ctx, x, y, size);
           } else if (tile === CONFIG.TILES.PILLAR) {
@@ -853,6 +1118,14 @@
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    drawHidingTile(ctx, x, y, size) {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fillRect(x + 3, y + 3, size - 6, size - 6);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 5, y + 5, size - 10, size - 10);
     }
 
     drawWallTile(ctx, x, y, size) {
@@ -1345,6 +1618,14 @@
       this.statusEl.dataset.state = stateAttr;
     }
 
+    setWarning(isDanger) {
+      if (isDanger) {
+        this.setStatus('WARNING!', 'warning');
+      } else if (this.statusEl.dataset.state === 'warning') {
+        this.setStatus('ACTIVE', 'active');
+      }
+    }
+
     showOverlay(tag, title, message, buttonLabel) {
       this.overlayTagEl.textContent = tag;
       this.overlayTitleEl.textContent = title;
@@ -1369,6 +1650,7 @@
       this.input = new InputManager();
       this.map = new FacilityMap(initialLevel.layout);
       this.security = new SecurityCycleSystem();
+      this.map.setObstacleChecker((c, r) => this.security.isBlockedByObstacle(c, r));
       this.security.loadHazards(initialLevel);
       this.player = new Player(initialLevel.start.col, initialLevel.start.row);
       this.ui = new InterfaceController(this.sound);
@@ -1376,6 +1658,7 @@
       this.state = CONFIG.STATES.MAIN_MENU;
       this.elapsedSec = 0;
       this.completionTimer = 0;
+      this.dangerTimer = 0;
       this.lastFrameTime = 0;
 
       this.loop = this.loop.bind(this);
@@ -1425,6 +1708,7 @@
       this.map.loadLayout(level.layout);
       this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
+      this.dangerTimer = 0;
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
       this.ui.updateTimeline(this.security.getCycleInfo());
@@ -1511,13 +1795,39 @@
         }
       });
 
-      if (
-        this.state === CONFIG.STATES.PLAYING &&
-        this.security.isPlayerDetected(this.player.col, this.player.row, this.map)
-      ) {
-        this.sound.playAlert();
-        this.setState(CONFIG.STATES.DETECTED);
+      if (this.state === CONFIG.STATES.PLAYING) {
+        const inDanger = this.security.isPlayerDetected(this.player.col, this.player.row, this.map);
+        if (inDanger) {
+          this.dangerTimer += dt;
+          this.ui.setWarning(true);
+          if (this.dangerTimer >= CONFIG.DETECTION_GRACE_SEC) {
+            this.sound.playAlert();
+            this.setState(CONFIG.STATES.DETECTED);
+          }
+        } else if (this.dangerTimer > 0) {
+          this.dangerTimer = Math.max(0, this.dangerTimer - dt * 2.5);
+          if (this.dangerTimer === 0) this.ui.setWarning(false);
+        }
       }
+    }
+
+    renderDangerWarning() {
+      if (this.state !== CONFIG.STATES.PLAYING || this.dangerTimer <= 0) return;
+      const ratio = Math.min(1, this.dangerTimer / CONFIG.DETECTION_GRACE_SEC);
+
+      this.ctx.save();
+      this.ctx.strokeStyle = `rgba(255, 59, 92, ${0.45 + ratio * 0.55})`;
+      this.ctx.lineWidth = 8;
+      this.ctx.strokeRect(4, 4, CONFIG.CANVAS_WIDTH - 8, CONFIG.CANVAS_HEIGHT - 8);
+
+      this.ctx.fillStyle = 'rgba(255, 59, 92, 0.9)';
+      this.ctx.fillRect(CONFIG.CANVAS_WIDTH / 2 - 140, 10, 280, 24);
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.font = 'bold 12px Consolas, monospace';
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText('! WARNING: DETECTION ZONE !', CONFIG.CANVAS_WIDTH / 2, 22);
+      this.ctx.restore();
     }
 
     renderLevelHints(level) {
@@ -1577,6 +1887,7 @@
       this.security.render(this.ctx, this.map);
       this.player.render(this.ctx);
       this.renderCompletionAnimation();
+      this.renderDangerWarning();
     }
 
     loop(timestamp) {
