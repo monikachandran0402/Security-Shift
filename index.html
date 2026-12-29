@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SECURITY SHIFT — Facility Protocol</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="viewport-shell">
+    <main class="game-frame" aria-label="Security Shift Game">
+      <header class="hud" aria-label="Mission HUD">
+        <div class="hud-group hud-brand">
+          <span class="hud-kicker">SYS.ONLINE</span>
+          <h1 class="hud-title">SECURITY SHIFT</h1>
+        </div>
+
+        <div class="hud-group hud-metrics">
+          <div class="hud-cell">
+            <span class="hud-label">LEVEL</span>
+            <span class="hud-value" id="hud-level">01 // PERIMETER</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">STATUS</span>
+            <span class="hud-value status-badge" id="hud-status" data-state="ready">STANDBY</span>
+          </div>
+          <div class="hud-cell hud-objective">
+            <span class="hud-label">OBJECTIVE</span>
+            <span class="hud-value" id="hud-objective">Access Security Terminal</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="canvas-stage">
+        <canvas
+          id="game-canvas"
+          width="960"
+          height="576"
+          aria-label="Security Shift 2D Facility Grid"
+        ></canvas>
+
+        <section
+          class="overlay"
+          id="game-overlay"
+          aria-live="polite"
+          data-visible="true"
+        >
+          <div class="overlay-card">
+            <p class="overlay-tag" id="overlay-tag">PHASE 01 // FOUNDATION</p>
+            <h2 class="overlay-heading" id="overlay-title">SECURITY SHIFT</h2>
+            <p class="overlay-copy" id="overlay-message">
+              Navigate the facility grid, test structural collision, and reach the active Security Terminal.
+            </p>
+            <div class="overlay-controls">
+              <button type="button" class="btn-primary" id="overlay-action">
+                BEGIN SHIFT
+              </button>
+            </div>
+            <p class="overlay-hint" id="overlay-hint">
+              Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd>
+              &middot; Pause: <kbd>P</kbd> / <kbd>Esc</kbd>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <footer class="control-strip" aria-label="Controls and Telemetry">
+        <div class="telemetry-item">
+          <span class="telemetry-label">GRID</span>
+          <span class="telemetry-value" id="hud-coords">[02, 09]</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">STATE</span>
+          <span class="telemetry-value" id="hud-state">TITLE</span>
+        </div>
+        <div class="telemetry-hints">
+          <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> Move</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>R</kbd> Reset</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script defer src="script.js"></script>
+</body>
+</html>
