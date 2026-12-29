@@ -34,6 +34,10 @@
               <div class="cycle-playhead" id="hud-playhead"></div>
             </div>
           </div>
+          <div class="hud-cell hud-lockdown" id="hud-lockdown-cell" hidden>
+            <span class="hud-label">LOCKDOWN</span>
+            <span class="hud-value lockdown-timer" id="hud-lockdown">60.0s</span>
+          </div>
           <div class="hud-cell hud-objective">
             <span class="hud-label">OBJECTIVE</span>
             <span class="hud-value" id="hud-objective">Select Operation</span>
@@ -82,7 +86,7 @@
               <button type="button" class="menu-btn" id="btn-levels">
                 <span class="btn-led led-yellow" aria-hidden="true"></span>
                 <span class="btn-label">LEVEL SELECTION</span>
-                <span class="btn-meta">4 SECTORS</span>
+                <span class="btn-meta">5 SECTORS</span>
               </button>
               <button type="button" class="menu-btn" id="btn-howto">
                 <span class="btn-led led-blue" aria-hidden="true"></span>

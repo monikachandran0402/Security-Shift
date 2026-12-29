@@ -250,6 +250,14 @@
     color: var(--light-yellow);
   }
 
+  .hud-lockdown[hidden] {
+    display: none;
+  }
+
+  .lockdown-timer {
+    color: var(--light-red);
+  }
+
   .control-strip {
     display: flex;
     flex-wrap: wrap;
@@ -725,6 +733,13 @@
     border: 1px solid var(--border-accent);
     border-radius: 10px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+  }
+
+  .overlay-card[data-victory="true"] {
+    border-color: var(--accent-emerald);
+    box-shadow:
+      0 0 40px rgba(52, 211, 153, 0.3),
+      0 20px 50px rgba(0, 0, 0, 0.78);
   }
 
   .overlay-tag {

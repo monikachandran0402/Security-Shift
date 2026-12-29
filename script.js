@@ -22,6 +22,7 @@
     ROBOT_STEP_SEC: 1.05,
     DETECTION_GRACE_SEC: 0.45,
     COMPLETING_DURATION_SEC: 0.95,
+    FINAL_COMPLETING_DURATION_SEC: 1.5,
     MAX_DT_SEC: 0.05,
     TILES: Object.freeze({
       FLOOR: 0,
@@ -39,6 +40,7 @@
       PAUSED: 'PAUSED',
       COMPLETING: 'COMPLETING',
       COMPLETE: 'COMPLETE',
+      VICTORY: 'VICTORY',
       DETECTED: 'DETECTED',
     }),
     COLORS: Object.freeze({
@@ -272,6 +274,73 @@
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
       ],
     },
+    {
+      id: 4,
+      code: '05 // FINAL OVERRIDE',
+      name: 'Final Override',
+      description: 'Beat the 60s lockdown across all 4 interconnected security systems.',
+      isFinalLevel: true,
+      lockdownSec: 60,
+      cyclePhaseSec: 1.5,
+      start: { col: 1, row: 10 },
+      cameras: [
+        { col: 13, row: 1, range: 3, schedule: ['DOWN', 'OFF', 'DOWN', 'OFF'] },
+        { col: 17, row: 6, range: 3, schedule: ['OFF', 'LEFT', 'OFF', 'UP'] },
+      ],
+      rotatingLasers: [
+        { col: 7, row: 4, range: 2, schedule: ['DOWN', 'LEFT', 'UP', 'RIGHT'] },
+        { col: 11, row: 8, range: 2, schedule: ['UP', 'RIGHT', 'DOWN', 'LEFT'] },
+      ],
+      robots: [
+        {
+          stepSec: 0.95,
+          path: [
+            { col: 4, row: 9 },
+            { col: 5, row: 9 },
+            { col: 6, row: 9 },
+            { col: 5, row: 9 },
+          ],
+        },
+        {
+          stepSec: 0.85,
+          path: [
+            { col: 13, row: 5 },
+            { col: 14, row: 5 },
+            { col: 15, row: 5 },
+            { col: 14, row: 5 },
+          ],
+        },
+      ],
+      pressurePlates: [
+        { col: 3, row: 8, circuit: 'A', label: 'A' },
+      ],
+      electricFloors: [
+        { col: 5, row: 6, circuit: 'A' },
+        { col: 6, row: 6, circuit: 'A' },
+        { col: 10, row: 2, circuit: 'TIMED' },
+        { col: 11, row: 2, circuit: 'TIMED' },
+      ],
+      hints: [
+        { col: 3, row: 8, text: 'PLATE A' },
+        { col: 3, row: 9, text: 'SAFE' },
+        { col: 10, row: 2, text: 'TIMED' },
+        { col: 18, row: 2, text: 'VAULT EXIT' },
+      ],
+      layout: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 0, 2, 1, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1],
+        [1, 0, 0, 1, 0, 0, 0, 0, 5, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+        [1, 1, 5, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1],
+        [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1],
+        [1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 2, 0, 1],
+        [1, 0, 1, 7, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 1, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      ],
+    },
   ];
 
   const DIRECTION_VECTORS = Object.freeze({
@@ -364,6 +433,13 @@
       this.playTone(523.25, 0.12, 'triangle', this.sfxVolume);
       setTimeout(() => this.playTone(659.25, 0.14, 'triangle', this.sfxVolume), 90);
       setTimeout(() => this.playTone(783.99, 0.2, 'triangle', this.sfxVolume), 180);
+    }
+
+    playVictory() {
+      this.playTone(523.25, 0.12, 'triangle', this.sfxVolume);
+      setTimeout(() => this.playTone(659.25, 0.12, 'triangle', this.sfxVolume), 100);
+      setTimeout(() => this.playTone(783.99, 0.14, 'triangle', this.sfxVolume), 200);
+      setTimeout(() => this.playTone(1046.5, 0.32, 'triangle', this.sfxVolume), 320);
     }
   }
 
@@ -1405,6 +1481,8 @@
       this.objectiveEl = document.getElementById('hud-objective');
       this.coordsEl = document.getElementById('hud-coords');
       this.stateEl = document.getElementById('hud-state');
+      this.lockdownCellEl = document.getElementById('hud-lockdown-cell');
+      this.lockdownEl = document.getElementById('hud-lockdown');
       this.cyclePhaseEl = document.getElementById('hud-cycle-phase');
       this.playheadEl = document.getElementById('hud-playhead');
       this.cycleSegments = [...document.querySelectorAll('#hud-timeline .cycle-segment')];
@@ -1423,6 +1501,7 @@
       this.testSoundBtn = document.getElementById('btn-test-sound');
 
       this.overlayEl = document.getElementById('game-overlay');
+      this.overlayCardEl = this.overlayEl.querySelector('.overlay-card');
       this.overlayTagEl = document.getElementById('overlay-tag');
       this.overlayTitleEl = document.getElementById('overlay-title');
       this.overlayMessageEl = document.getElementById('overlay-message');
@@ -1562,6 +1641,15 @@
       });
     }
 
+    updateLockdown(remainingSec) {
+      if (remainingSec === null) {
+        this.lockdownCellEl.hidden = true;
+        return;
+      }
+      this.lockdownCellEl.hidden = false;
+      this.lockdownEl.textContent = `${Math.max(0, remainingSec).toFixed(1)}s`;
+    }
+
     updateTelemetry(player, state) {
       const colText = String(player.col).padStart(2, '0');
       const rowText = String(player.row).padStart(2, '0');
@@ -1609,6 +1697,17 @@
           'SHIFT CLEARED',
           `${level.name} verified. Replay sector or return to Main Menu.`,
           'REPLAY SECTOR',
+          false,
+        );
+      } else if (state === CONFIG.STATES.VICTORY) {
+        this.setStatus('OVERRIDDEN', 'complete');
+        this.objectiveEl.textContent = 'Final Vault Escaped!';
+        this.showOverlay(
+          'ALL SECTORS CLEARED',
+          'FINAL VICTORY',
+          'You mastered every security cycle and escaped the Final Override vault before lockdown!',
+          'PLAY AGAIN',
+          true,
         );
       }
     }
@@ -1626,7 +1725,8 @@
       }
     }
 
-    showOverlay(tag, title, message, buttonLabel) {
+    showOverlay(tag, title, message, buttonLabel, isVictory = false) {
+      this.overlayCardEl.dataset.victory = isVictory ? 'true' : 'false';
       this.overlayTagEl.textContent = tag;
       this.overlayTitleEl.textContent = title;
       this.overlayMessageEl.textContent = message;
@@ -1659,6 +1759,7 @@
       this.elapsedSec = 0;
       this.completionTimer = 0;
       this.dangerTimer = 0;
+      this.lockdownRemaining = initialLevel.lockdownSec ?? null;
       this.lastFrameTime = 0;
 
       this.loop = this.loop.bind(this);
@@ -1699,6 +1800,8 @@
       this.map.loadLayout(level.layout);
       this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
+      this.lockdownRemaining = level.lockdownSec ?? null;
+      this.ui.updateLockdown(this.lockdownRemaining);
       this.ui.updateTelemetry(this.player, this.state);
       this.ui.updateTimeline(this.security.getCycleInfo());
     }
@@ -1709,6 +1812,8 @@
       this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
       this.dangerTimer = 0;
+      this.lockdownRemaining = level.lockdownSec ?? null;
+      this.ui.updateLockdown(this.lockdownRemaining);
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
       this.ui.updateTimeline(this.security.getCycleInfo());
@@ -1739,6 +1844,7 @@
           this.setState(CONFIG.STATES.PLAYING);
         } else if (
           this.state === CONFIG.STATES.COMPLETE ||
+          this.state === CONFIG.STATES.VICTORY ||
           this.state === CONFIG.STATES.DETECTED
         ) {
           this.startShift();
@@ -1770,16 +1876,30 @@
 
     update(dt) {
       this.elapsedSec += dt;
+      const level = LEVELS[this.currentLevelIndex];
 
       if (this.state === CONFIG.STATES.COMPLETING) {
         this.completionTimer += dt;
-        if (this.completionTimer >= CONFIG.COMPLETING_DURATION_SEC) {
-          this.setState(CONFIG.STATES.COMPLETE);
+        const duration = level.isFinalLevel
+          ? CONFIG.FINAL_COMPLETING_DURATION_SEC
+          : CONFIG.COMPLETING_DURATION_SEC;
+        if (this.completionTimer >= duration) {
+          this.setState(level.isFinalLevel ? CONFIG.STATES.VICTORY : CONFIG.STATES.COMPLETE);
         }
         return;
       }
 
       if (this.state !== CONFIG.STATES.PLAYING) return;
+
+      if (this.lockdownRemaining !== null) {
+        this.lockdownRemaining = Math.max(0, this.lockdownRemaining - dt);
+        this.ui.updateLockdown(this.lockdownRemaining);
+        if (this.lockdownRemaining <= 0) {
+          this.sound.playAlert();
+          this.setState(CONFIG.STATES.DETECTED);
+          return;
+        }
+      }
 
       this.map.update(dt);
       this.security.update(dt);
@@ -1789,7 +1909,11 @@
         this.ui.updateTelemetry(this.player, this.state);
         this.security.handlePlayerStep(col, row, this.sound);
         if (this.map.getTile(col, row) === CONFIG.TILES.TERMINAL) {
-          this.sound.playComplete();
+          if (level.isFinalLevel) {
+            this.sound.playVictory();
+          } else {
+            this.sound.playComplete();
+          }
           this.completionTimer = 0;
           this.setState(CONFIG.STATES.COMPLETING);
         }
