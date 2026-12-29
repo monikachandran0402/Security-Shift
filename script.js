@@ -1782,17 +1782,24 @@
       this.overlayTitleEl = document.getElementById('overlay-title');
       this.overlayMessageEl = document.getElementById('overlay-message');
       this.overlayActionEl = document.getElementById('overlay-action');
+      this.overlayReplayEl = document.getElementById('overlay-replay');
       this.overlayMenuEl = document.getElementById('overlay-menu');
+      this.onSelectLevel = null;
     }
 
-    init({ onPlay, onSelectLevel, onOverlayAction, onReturnToMenu }) {
-      this.buildLevelCards(onSelectLevel);
+    init({ onPlay, onSelectLevel, onOverlayAction, onReplay, onReturnToMenu }) {
+      this.onSelectLevel = onSelectLevel;
+      this.buildLevelCards(0, 0);
       this.bindMenuNavigation(onPlay);
       this.bindSoundSettings();
 
       this.overlayActionEl.addEventListener('click', () => {
         this.sound.playClick();
         onOverlayAction();
+      });
+      this.overlayReplayEl.addEventListener('click', () => {
+        this.sound.playClick();
+        onReplay();
       });
       this.overlayMenuEl.addEventListener('click', () => {
         this.sound.playClick();
@@ -1804,13 +1811,17 @@
       });
     }
 
-    buildLevelCards(onSelectLevel) {
-      const cards = LEVELS.map((level, index) => {
+    buildLevelCards(unlockedLevel, selectedId = 0) {
+      const cards = LEVELS.map((level) => {
+        const isLocked = level.id > unlockedLevel;
+        const isCleared = level.id < unlockedLevel;
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'level-card';
+        card.disabled = isLocked;
         card.dataset.levelId = String(level.id);
-        card.dataset.selected = index === 0 ? 'true' : 'false';
+        card.dataset.selected = level.id === selectedId ? 'true' : 'false';
+        card.dataset.locked = isLocked ? 'true' : 'false';
 
         const code = document.createElement('span');
         code.className = 'level-code';
@@ -1824,13 +1835,20 @@
         desc.className = 'level-desc';
         desc.textContent = level.description;
 
-        card.append(code, name, desc);
-        card.addEventListener('click', () => {
-          this.sound.playClick();
-          onSelectLevel(level.id);
-          this.setSelectedLevel(level);
-          this.showMenuView('home');
-        });
+        const status = document.createElement('span');
+        status.className = 'level-status';
+        status.textContent = isLocked ? 'LOCKED' : isCleared ? 'CLEARED' : 'UNLOCKED';
+
+        card.append(code, name, desc, status);
+        if (!isLocked) {
+          card.addEventListener('click', () => {
+            this.sound.playClick();
+            this.onSelectLevel?.(level.id);
+            this.setSelectedLevel(level);
+            this.showMenuView('home');
+          });
+          card.addEventListener('mouseenter', () => this.sound.playHover());
+        }
         return card;
       });
 
@@ -2016,13 +2034,15 @@
           true,
         );
       } else if (state === CONFIG.STATES.COMPLETE) {
+        const hasNext = level.id < LEVELS.length - 1;
         this.setStatus('VERIFIED', 'complete');
         this.objectiveEl.textContent = 'Terminal Accessed — Sector Clear';
+        this.overlayReplayEl.hidden = !hasNext;
         this.showOverlay(
           'OBJECTIVE COMPLETE',
           'SHIFT CLEARED',
-          `${level.name} verified. Replay sector or return to Main Menu.`,
-          'REPLAY SECTOR',
+          `${level.name} verified. ${hasNext ? 'Next sector unlocked!' : 'Replay sector or return to Main Menu.'}`,
+          hasNext ? 'NEXT LEVEL' : 'REPLAY SECTOR',
           false,
         );
       } else if (state === CONFIG.STATES.VICTORY) {
@@ -2057,6 +2077,9 @@
     }
 
     showOverlay(tag, title, message, buttonLabel, isVictory = false, isGameOver = false) {
+      if (this.overlayReplayEl && title !== 'SHIFT CLEARED') {
+        this.overlayReplayEl.hidden = true;
+      }
       this.overlayCardEl.dataset.victory = isVictory ? 'true' : 'false';
       this.overlayCardEl.dataset.gameover = isGameOver ? 'true' : 'false';
       this.overlayTagEl.textContent = tag;
@@ -2134,6 +2157,7 @@
       this.ctx = this.canvas.getContext('2d');
 
       this.currentLevelIndex = 0;
+      this.unlockedLevel = this.loadProgress();
       const initialLevel = LEVELS[this.currentLevelIndex];
 
       this.sound = new SoundManager();
@@ -2162,6 +2186,26 @@
       this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     }
 
+    loadProgress() {
+      try {
+        const saved = Number(localStorage.getItem('security_shift_progress'));
+        if (Number.isInteger(saved) && saved >= 0 && saved < LEVELS.length) {
+          return saved;
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+      return 0;
+    }
+
+    saveProgress() {
+      try {
+        localStorage.setItem('security_shift_progress', String(this.unlockedLevel));
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
     init() {
       this.configureCanvasResolution();
       this.input.attach(this.handleAction);
@@ -2169,8 +2213,13 @@
         onPlay: () => this.startShift(),
         onSelectLevel: (levelId) => this.selectLevel(levelId),
         onOverlayAction: () => this.handleAction('CONFIRM'),
-        onReturnToMenu: () => this.setState(CONFIG.STATES.MAIN_MENU),
+        onReplay: () => this.startShift(),
+        onReturnToMenu: () => {
+          this.ui.buildLevelCards(this.unlockedLevel, this.currentLevelIndex);
+          this.setState(CONFIG.STATES.MAIN_MENU);
+        },
       });
+      this.ui.buildLevelCards(this.unlockedLevel, this.currentLevelIndex);
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
       this.setState(CONFIG.STATES.MAIN_MENU);
@@ -2246,8 +2295,12 @@
           this.startShift();
         } else if (this.state === CONFIG.STATES.PAUSED) {
           this.setState(CONFIG.STATES.PLAYING);
+        } else if (this.state === CONFIG.STATES.COMPLETE) {
+          if (this.currentLevelIndex < LEVELS.length - 1) {
+            this.currentLevelIndex += 1;
+          }
+          this.startShift();
         } else if (
-          this.state === CONFIG.STATES.COMPLETE ||
           this.state === CONFIG.STATES.VICTORY ||
           this.state === CONFIG.STATES.DETECTED
         ) {
@@ -2360,6 +2413,11 @@
             this.sound.playVictory();
           } else {
             this.sound.playComplete();
+            if (level.id + 1 > this.unlockedLevel && level.id + 1 < LEVELS.length) {
+              this.unlockedLevel = level.id + 1;
+              this.saveProgress();
+              this.ui.buildLevelCards(this.unlockedLevel, this.currentLevelIndex);
+            }
           }
           this.completionTimer = 0;
           const pos = this.player.getRenderPosition();

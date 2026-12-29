@@ -618,6 +618,28 @@
     box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
   }
 
+  .level-card[data-locked="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: var(--border-subtle);
+  }
+
+  .level-card[data-locked="true"]:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .level-status {
+    margin-top: auto;
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    color: var(--accent-emerald);
+  }
+
+  .level-card[data-locked="true"] .level-status {
+    color: var(--light-red);
+  }
+
   .level-code {
     font-size: 0.68rem;
     color: var(--light-yellow);
