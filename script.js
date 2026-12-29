@@ -2065,12 +2065,12 @@
           false,
         );
       } else if (state === CONFIG.STATES.VICTORY) {
-        this.setStatus('OVERRIDDEN', 'complete');
-        this.objectiveEl.textContent = 'Final Vault Escaped!';
+        this.setStatus('COMPLETE', 'complete');
+        this.objectiveEl.textContent = 'Final Vault Escaped — Mission Complete!';
         this.showOverlay(
-          'ALL SECTORS CLEARED',
-          'FINAL VICTORY',
-          'You mastered every security cycle and escaped the Final Override vault before lockdown!',
+          'ALL 5 SECTORS CLEARED // PROTOCOL OVERRIDDEN',
+          'MISSION COMPLETE',
+          'Outstanding work, operative. You predicted every security cycle, bypassed all five sectors, and escaped the Final Override vault before lockdown!',
           'PLAY AGAIN',
           true,
         );
