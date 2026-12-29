@@ -291,7 +291,25 @@
   .telemetry-hints {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.85rem;
+  }
+
+  .btn-mute-inline {
+    padding: 0.15rem 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent-emerald);
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .btn-mute-inline[aria-pressed="true"] {
+    color: var(--light-red);
+    border-color: rgba(255, 59, 92, 0.45);
   }
 }
 

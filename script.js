@@ -414,8 +414,42 @@
     constructor() {
       this.enabled = true;
       this.sfxVolume = 0.7;
+      this.musicVolume = 0.45;
       this.uiVolume = 0.6;
       this.ctx = null;
+      this.musicTimer = null;
+      this.musicStep = 0;
+      this.loadPreferences();
+    }
+
+    loadPreferences() {
+      try {
+        const raw = localStorage.getItem('security_shift_audio');
+        if (!raw) return;
+        const prefs = JSON.parse(raw);
+        if (typeof prefs.enabled === 'boolean') this.enabled = prefs.enabled;
+        if (typeof prefs.sfxVolume === 'number') this.sfxVolume = prefs.sfxVolume;
+        if (typeof prefs.musicVolume === 'number') this.musicVolume = prefs.musicVolume;
+        if (typeof prefs.uiVolume === 'number') this.uiVolume = prefs.uiVolume;
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
+    savePreferences() {
+      try {
+        localStorage.setItem(
+          'security_shift_audio',
+          JSON.stringify({
+            enabled: this.enabled,
+            sfxVolume: this.sfxVolume,
+            musicVolume: this.musicVolume,
+            uiVolume: this.uiVolume,
+          }),
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
     }
 
     ensureContext() {
@@ -430,7 +464,7 @@
       return this.ctx;
     }
 
-    playTone(freq, duration, type, volume) {
+    playTone(freq, duration, type, volume, endFreq = null) {
       const ctx = this.ensureContext();
       if (!ctx || volume <= 0) return;
 
@@ -440,6 +474,9 @@
 
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
       gain.gain.setValueAtTime(volume * 0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
@@ -449,30 +486,78 @@
       osc.stop(now + duration);
     }
 
+    startMusic() {
+      if (this.musicTimer || !this.enabled) return;
+      const bassPattern = [110, 110, 130.81, 98, 110, 110, 146.83, 130.81];
+      const arpPattern = [220, 261.63, 329.63, 392, 329.63, 261.63, 293.66, 246.94];
+
+      this.musicTimer = setInterval(() => {
+        if (!this.enabled || this.musicVolume <= 0 || document.hidden) return;
+        const ctx = this.ensureContext();
+        if (!ctx || ctx.state !== 'running') return;
+
+        const idx = this.musicStep % bassPattern.length;
+        this.playTone(bassPattern[idx], 0.28, 'triangle', this.musicVolume * 0.35);
+        if (this.musicStep % 2 === 0) {
+          this.playTone(arpPattern[idx], 0.16, 'sine', this.musicVolume * 0.2);
+        }
+        this.musicStep++;
+      }, 320);
+    }
+
+    stopMusic() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+    }
+
     playHover() {
       this.playTone(640, 0.045, 'sine', this.uiVolume * 0.5);
     }
 
     playClick() {
+      this.startMusic();
       this.playTone(880, 0.07, 'triangle', this.uiVolume);
     }
 
     playMove() {
-      this.playTone(300, 0.038, 'sine', this.sfxVolume * 0.4);
+      this.playTone(210, 0.045, 'triangle', this.sfxVolume * 0.45, 110);
     }
 
     playDoor() {
-      this.playTone(440, 0.08, 'triangle', this.sfxVolume * 0.7);
-      setTimeout(() => this.playTone(660, 0.1, 'sine', this.sfxVolume * 0.6), 55);
+      this.playTone(360, 0.08, 'triangle', this.sfxVolume * 0.7, 540);
+      setTimeout(() => this.playTone(660, 0.09, 'sine', this.sfxVolume * 0.55), 55);
     }
 
     playBump() {
-      this.playTone(135, 0.11, 'sawtooth', this.sfxVolume * 0.7);
+      this.playTone(135, 0.11, 'sawtooth', this.sfxVolume * 0.7, 85);
+    }
+
+    playCameraShift() {
+      this.playTone(520, 0.055, 'sine', this.sfxVolume * 0.32, 420);
+    }
+
+    playLaser() {
+      this.playTone(760, 0.075, 'sawtooth', this.sfxVolume * 0.3, 480);
+    }
+
+    playElectric() {
+      this.playTone(180, 0.09, 'square', this.sfxVolume * 0.35, 290);
+    }
+
+    playWarningBeep() {
+      this.playTone(920, 0.065, 'square', this.sfxVolume * 0.45);
     }
 
     playAlert() {
       this.playTone(240, 0.14, 'sawtooth', this.sfxVolume);
       setTimeout(() => this.playTone(170, 0.22, 'sawtooth', this.sfxVolume), 120);
+    }
+
+    playFailure() {
+      this.playTone(320, 0.16, 'sawtooth', this.sfxVolume * 0.9, 120);
+      setTimeout(() => this.playTone(180, 0.28, 'sawtooth', this.sfxVolume * 0.9, 75), 140);
     }
 
     playComplete() {
@@ -1680,9 +1765,12 @@
       this.levelGridEl = document.getElementById('level-grid');
 
       this.toggleAudioBtn = document.getElementById('toggle-audio');
+      this.hudMuteBtn = document.getElementById('hud-mute');
       this.sfxSlider = document.getElementById('slider-sfx');
+      this.musicSlider = document.getElementById('slider-music');
       this.uiSlider = document.getElementById('slider-ui');
       this.sfxVolLabel = document.getElementById('sfx-vol-label');
+      this.musicVolLabel = document.getElementById('music-vol-label');
       this.uiVolLabel = document.getElementById('ui-vol-label');
       this.testSoundBtn = document.getElementById('btn-test-sound');
 
@@ -1777,23 +1865,58 @@
       });
     }
 
+    syncAudioControls() {
+      this.toggleAudioBtn.setAttribute('aria-pressed', String(this.sound.enabled));
+      this.toggleAudioBtn.textContent = this.sound.enabled ? 'ENABLED' : 'MUTED';
+      this.menuSoundBadgeEl.textContent = this.sound.enabled ? 'AUDIO ON' : 'MUTED';
+      this.hudMuteBtn.setAttribute('aria-pressed', String(!this.sound.enabled));
+      this.hudMuteBtn.textContent = this.sound.enabled ? 'AUDIO: ON' : 'MUTED';
+
+      const sfxPct = Math.round(this.sound.sfxVolume * 100);
+      const musicPct = Math.round(this.sound.musicVolume * 100);
+      const uiPct = Math.round(this.sound.uiVolume * 100);
+      this.sfxSlider.value = String(sfxPct);
+      this.musicSlider.value = String(musicPct);
+      this.uiSlider.value = String(uiPct);
+      this.sfxVolLabel.textContent = `${sfxPct}%`;
+      this.musicVolLabel.textContent = `${musicPct}%`;
+      this.uiVolLabel.textContent = `${uiPct}%`;
+    }
+
     bindSoundSettings() {
-      this.toggleAudioBtn.addEventListener('click', () => {
+      this.syncAudioControls();
+
+      const toggleMute = () => {
         this.sound.enabled = !this.sound.enabled;
-        this.toggleAudioBtn.setAttribute('aria-pressed', String(this.sound.enabled));
-        this.toggleAudioBtn.textContent = this.sound.enabled ? 'ENABLED' : 'MUTED';
-        this.menuSoundBadgeEl.textContent = this.sound.enabled ? 'AUDIO ON' : 'MUTED';
-        if (this.sound.enabled) this.sound.playClick();
-      });
+        if (this.sound.enabled) {
+          this.sound.startMusic();
+          this.sound.playClick();
+        } else {
+          this.sound.stopMusic();
+        }
+        this.sound.savePreferences();
+        this.syncAudioControls();
+      };
+
+      this.toggleAudioBtn.addEventListener('click', toggleMute);
+      this.hudMuteBtn.addEventListener('click', toggleMute);
 
       this.sfxSlider.addEventListener('input', () => {
         this.sound.sfxVolume = Number(this.sfxSlider.value) / 100;
         this.sfxVolLabel.textContent = `${this.sfxSlider.value}%`;
+        this.sound.savePreferences();
+      });
+
+      this.musicSlider.addEventListener('input', () => {
+        this.sound.musicVolume = Number(this.musicSlider.value) / 100;
+        this.musicVolLabel.textContent = `${this.musicSlider.value}%`;
+        this.sound.savePreferences();
       });
 
       this.uiSlider.addEventListener('input', () => {
         this.sound.uiVolume = Number(this.uiSlider.value) / 100;
         this.uiVolLabel.textContent = `${this.uiSlider.value}%`;
+        this.sound.savePreferences();
       });
 
       this.testSoundBtn.addEventListener('click', () => {
@@ -1951,6 +2074,9 @@
       this.elapsedSec = 0;
       this.completionTimer = 0;
       this.dangerTimer = 0;
+      this.warningBeepCooldown = 0;
+      this.lastCyclePhase = -1;
+      this.lastElectricLive = false;
       this.failureReason = null;
       this.lockdownRemaining = initialLevel.lockdownSec ?? null;
       this.lastFrameTime = 0;
@@ -2005,7 +2131,11 @@
       this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
       this.dangerTimer = 0;
+      this.warningBeepCooldown = 0;
+      this.lastCyclePhase = 0;
+      this.lastElectricLive = false;
       this.lockdownRemaining = level.lockdownSec ?? null;
+      this.sound.startMusic();
       this.ui.updateLockdown(this.lockdownRemaining);
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
@@ -2097,7 +2227,26 @@
 
       this.map.update(dt);
       this.security.update(dt);
-      this.ui.updateTimeline(this.security.getCycleInfo());
+      const cycleInfo = this.security.getCycleInfo();
+      this.ui.updateTimeline(cycleInfo);
+
+      // Phase-shift SFX for cameras & lasers
+      if (cycleInfo.phaseIndex !== this.lastCyclePhase) {
+        this.lastCyclePhase = cycleInfo.phaseIndex;
+        if (this.security.cameras.length > 0 || this.security.spotlights.length > 0) {
+          this.sound.playCameraShift();
+        }
+        if (this.security.movingLasers.length > 0 || this.security.rotatingLasers.length > 0) {
+          this.sound.playLaser();
+        }
+      }
+
+      // Timed electrical floor activation SFX
+      const electricState = this.security.getTimedElectricState();
+      if (electricState.isLive && !this.lastElectricLive && this.security.electricFloors.length > 0) {
+        this.sound.playElectric();
+      }
+      this.lastElectricLive = electricState.isLive;
 
       this.player.update(dt, this.input, this.map, this.sound, (col, row) => {
         this.ui.updateTelemetry(this.player, this.state);
@@ -2119,13 +2268,19 @@
 
         if (hit) {
           if (hit.fatal) {
-            this.sound.playAlert();
+            this.sound.playFailure();
             this.setState(CONFIG.STATES.DETECTED, hit.reason);
           } else {
             this.dangerTimer += dt;
+            this.warningBeepCooldown -= dt;
+            if (this.warningBeepCooldown <= 0) {
+              this.sound.playWarningBeep();
+              this.warningBeepCooldown = 0.18;
+            }
             this.ui.setWarning(true, inSafeZone);
             if (this.dangerTimer >= CONFIG.DETECTION_GRACE_SEC) {
               this.sound.playAlert();
+              this.sound.playFailure();
               this.setState(CONFIG.STATES.DETECTED, hit.reason);
             }
           }

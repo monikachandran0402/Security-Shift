@@ -164,6 +164,13 @@
                   <input type="range" id="slider-sfx" min="0" max="100" value="70">
                 </div>
                 <div class="setting-row">
+                  <label for="slider-music" class="setting-label-wrap">
+                    <span class="setting-name">MUSIC VOLUME</span>
+                    <span class="setting-desc" id="music-vol-label">45%</span>
+                  </label>
+                  <input type="range" id="slider-music" min="0" max="100" value="45">
+                </div>
+                <div class="setting-row">
                   <label for="slider-ui" class="setting-label-wrap">
                     <span class="setting-name">UI FEEDBACK VOLUME</span>
                     <span class="setting-desc" id="ui-vol-label">60%</span>
@@ -236,6 +243,7 @@
           <span><kbd>E</kbd> Door</span>
           <span><kbd>P</kbd> Pause</span>
           <span><kbd>R</kbd> Reset</span>
+          <button type="button" class="btn-mute-inline" id="hud-mute" aria-pressed="false">AUDIO: ON</button>
         </div>
       </footer>
     </main>
