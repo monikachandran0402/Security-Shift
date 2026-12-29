@@ -2051,6 +2051,64 @@
   }
 
   /**
+   * Lightweight capped particle system for electrical sparks, ambient motes, and bursts.
+   */
+  class ParticleSystem {
+    constructor(maxParticles = 90) {
+      this.maxParticles = maxParticles;
+      this.particles = [];
+    }
+
+    spawn(x, y, vx, vy, life, size, color) {
+      if (this.particles.length >= this.maxParticles) {
+        this.particles.shift();
+      }
+      this.particles.push({ x, y, vx, vy, life, maxLife: life, size, color });
+    }
+
+    burst(x, y, count, color, speed = 85) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const mag = speed * (0.45 + Math.random() * 0.75);
+        this.spawn(
+          x,
+          y,
+          Math.cos(angle) * mag,
+          Math.sin(angle) * mag,
+          0.25 + Math.random() * 0.35,
+          1.8 + Math.random() * 1.8,
+          color,
+        );
+      }
+    }
+
+    update(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= dt;
+        if (p.life <= 0) this.particles.splice(i, 1);
+      }
+    }
+
+    render(ctx) {
+      ctx.save();
+      for (const p of this.particles) {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /**
    * Coordinates the game loop, state transitions, and canvas rendering.
    */
   class GameEngine {
@@ -2063,6 +2121,7 @@
 
       this.sound = new SoundManager();
       this.input = new InputManager();
+      this.particles = new ParticleSystem(90);
       this.map = new FacilityMap(initialLevel.layout);
       this.security = new SecurityCycleSystem();
       this.map.setObstacleChecker((c, r) => this.security.isBlockedByObstacle(c, r));
@@ -2241,12 +2300,36 @@
         }
       }
 
-      // Timed electrical floor activation SFX
+      // Timed electrical floor activation SFX + spark burst
       const electricState = this.security.getTimedElectricState();
       if (electricState.isLive && !this.lastElectricLive && this.security.electricFloors.length > 0) {
         this.sound.playElectric();
+        for (const f of this.security.electricFloors) {
+          this.particles.burst(
+            (f.col + 0.5) * CONFIG.TILE_SIZE,
+            (f.row + 0.5) * CONFIG.TILE_SIZE,
+            6,
+            '#fbbf24',
+            75,
+          );
+        }
       }
       this.lastElectricLive = electricState.isLive;
+
+      this.particles.update(dt);
+      // Ambient spark emission on energized electrical floors
+      if (electricState.isLive && this.security.electricFloors.length > 0 && Math.random() < 0.25) {
+        const f = this.security.electricFloors[Math.floor(Math.random() * this.security.electricFloors.length)];
+        this.particles.spawn(
+          (f.col + 0.2 + Math.random() * 0.6) * CONFIG.TILE_SIZE,
+          (f.row + 0.2 + Math.random() * 0.6) * CONFIG.TILE_SIZE,
+          (Math.random() - 0.5) * 45,
+          -20 - Math.random() * 35,
+          0.25,
+          1.8,
+          '#fef08a',
+        );
+      }
 
       this.player.update(dt, this.input, this.map, this.sound, (col, row) => {
         this.ui.updateTelemetry(this.player, this.state);
@@ -2258,6 +2341,8 @@
             this.sound.playComplete();
           }
           this.completionTimer = 0;
+          const pos = this.player.getRenderPosition();
+          this.particles.burst(pos.x, pos.y, 20, '#34d399', 120);
           this.setState(CONFIG.STATES.COMPLETING);
         }
       });
@@ -2363,6 +2448,16 @@
       this.ctx.restore();
     }
 
+    renderAtmosphere() {
+      const w = CONFIG.CANVAS_WIDTH;
+      const h = CONFIG.CANVAS_HEIGHT;
+      const grad = this.ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
+      grad.addColorStop(0, 'rgba(5, 8, 14, 0)');
+      grad.addColorStop(1, 'rgba(2, 5, 12, 0.42)');
+      this.ctx.fillStyle = grad;
+      this.ctx.fillRect(0, 0, w, h);
+    }
+
     render() {
       const level = LEVELS[this.currentLevelIndex];
       this.ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
@@ -2370,7 +2465,9 @@
       this.renderLevelHints(level);
       this.security.render(this.ctx, this.map);
       this.player.render(this.ctx);
+      this.particles.render(this.ctx);
       this.renderCompletionAnimation();
+      this.renderAtmosphere();
       this.renderDangerWarning();
     }
 
