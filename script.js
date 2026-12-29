@@ -2256,6 +2256,14 @@
       this.canvas.width = CONFIG.CANVAS_WIDTH * dpr;
       this.canvas.height = CONFIG.CANVAS_HEIGHT * dpr;
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Cache radial vignette gradient once for low-end laptop performance
+      const w = CONFIG.CANVAS_WIDTH;
+      const h = CONFIG.CANVAS_HEIGHT;
+      const grad = this.ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
+      grad.addColorStop(0, 'rgba(5, 8, 14, 0)');
+      grad.addColorStop(1, 'rgba(2, 5, 12, 0.42)');
+      this.vignetteGradient = grad;
     }
 
     selectLevel(levelId) {
@@ -2566,13 +2574,9 @@
     }
 
     renderAtmosphere() {
-      const w = CONFIG.CANVAS_WIDTH;
-      const h = CONFIG.CANVAS_HEIGHT;
-      const grad = this.ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
-      grad.addColorStop(0, 'rgba(5, 8, 14, 0)');
-      grad.addColorStop(1, 'rgba(2, 5, 12, 0.42)');
-      this.ctx.fillStyle = grad;
-      this.ctx.fillRect(0, 0, w, h);
+      if (!this.vignetteGradient) return;
+      this.ctx.fillStyle = this.vignetteGradient;
+      this.ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
     }
 
     renderLevelIntro(level) {
@@ -2624,8 +2628,10 @@
       this.lastFrameTime = timestamp;
       const dt = Math.min(Math.max(rawDt, 0), CONFIG.MAX_DT_SEC);
 
-      this.update(dt);
-      this.render();
+      if (this.state !== CONFIG.STATES.PAUSED) {
+        this.update(dt);
+        this.render();
+      }
 
       requestAnimationFrame(this.loop);
     }
