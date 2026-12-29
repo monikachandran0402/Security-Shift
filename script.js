@@ -2005,13 +2005,15 @@
         );
       } else if (state === CONFIG.STATES.DETECTED) {
         const reason = failureReason ?? FAILURE_REASONS.CAMERA;
-        this.setStatus('DETECTED', 'detected');
+        this.setStatus('GAME OVER', 'detected');
         this.objectiveEl.textContent = reason.title;
         this.showOverlay(
-          reason.tag,
+          `GAME OVER // ${reason.tag}`,
           reason.title,
           reason.message,
-          'RETRY SECTOR',
+          'RETRY LEVEL',
+          false,
+          true,
         );
       } else if (state === CONFIG.STATES.COMPLETE) {
         this.setStatus('VERIFIED', 'complete');
@@ -2054,8 +2056,9 @@
       }
     }
 
-    showOverlay(tag, title, message, buttonLabel, isVictory = false) {
+    showOverlay(tag, title, message, buttonLabel, isVictory = false, isGameOver = false) {
       this.overlayCardEl.dataset.victory = isVictory ? 'true' : 'false';
+      this.overlayCardEl.dataset.gameover = isGameOver ? 'true' : 'false';
       this.overlayTagEl.textContent = tag;
       this.overlayTitleEl.textContent = title;
       this.overlayMessageEl.textContent = message;
@@ -2203,11 +2206,15 @@
       this.map.loadLayout(level.layout);
       this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
+      this.particles.particles.length = 0;
       this.dangerTimer = 0;
       this.warningBeepCooldown = 0;
       this.lastCyclePhase = 0;
       this.lastElectricLive = false;
+      this.failureReason = null;
       this.lockdownRemaining = level.lockdownSec ?? null;
+      this.ui.updateHazardStatus('ACTIVE', 'info');
+      this.ui.updateExitStatus('OPEN', 'safe');
       this.sound.startMusic();
       this.ui.updateLockdown(this.lockdownRemaining);
       this.input.clear();

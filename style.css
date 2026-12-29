@@ -776,6 +776,13 @@
       0 20px 50px rgba(0, 0, 0, 0.78);
   }
 
+  .overlay-card[data-gameover="true"] {
+    border-color: var(--light-red);
+    box-shadow:
+      0 0 40px rgba(255, 59, 92, 0.32),
+      0 20px 50px rgba(0, 0, 0, 0.8);
+  }
+
   .overlay-tag {
     margin: 0 0 0.4rem;
     font-family: var(--font-mono);
