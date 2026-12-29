@@ -16,6 +16,7 @@
     CYCLE_PHASE_SEC: 2.0,
     CYCLE_PHASE_COUNT: 4,
     CYCLE_WARNING_SEC: 0.75,
+    COMPLETING_DURATION_SEC: 0.95,
     MAX_DT_SEC: 0.05,
     TILES: Object.freeze({
       FLOOR: 0,
@@ -30,6 +31,7 @@
       MAIN_MENU: 'MAIN_MENU',
       PLAYING: 'PLAYING',
       PAUSED: 'PAUSED',
+      COMPLETING: 'COMPLETING',
       COMPLETE: 'COMPLETE',
       DETECTED: 'DETECTED',
     }),
@@ -66,24 +68,29 @@
       id: 0,
       code: '01 // PERIMETER',
       name: 'Perimeter Gate',
-      description: 'Outer security wing with predictable camera sweep cycles.',
-      start: { col: 2, row: 9 },
+      description: '2-stage training wing: reach the safe bay, predict the camera cycle, and exit.',
+      start: { col: 3, row: 6 },
       cameras: [
-        { col: 7, row: 6, range: 3, schedule: ['LEFT', 'OFF', 'UP', 'OFF'] },
-        { col: 15, row: 2, range: 3, schedule: ['DOWN', 'DOWN', 'OFF', 'OFF'] },
+        { col: 12, row: 3, range: 4, schedule: ['DOWN', 'DOWN', 'OFF', 'OFF'] },
+      ],
+      hints: [
+        { col: 3, row: 7, text: 'START' },
+        { col: 8, row: 7, text: '1. SAFE BAY' },
+        { col: 12, row: 7, text: '2. CROSS ON OFF' },
+        { col: 16, row: 7, text: 'EXIT DOOR' },
       ],
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-        [1, 0, 2, 0, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 0, 0, 2, 3, 0, 1],
-        [1, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 1],
-        [1, 0, 0, 0, 0, 1, 0, 0, 1, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 1],
-        [1, 1, 5, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 5, 4, 1, 1, 1],
-        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-        [1, 0, 0, 2, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 2, 0, 0, 0, 1],
-        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+        [1, 1, 1, 0, 2, 0, 1, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 1, 1, 1],
+        [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 1, 1, 1],
+        [1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 4, 0, 4, 0, 0, 3, 1, 1, 1],
+        [1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
       ],
     },
@@ -1108,6 +1115,7 @@
 
       this.state = CONFIG.STATES.MAIN_MENU;
       this.elapsedSec = 0;
+      this.completionTimer = 0;
       this.lastFrameTime = 0;
 
       this.loop = this.loop.bind(this);
@@ -1219,6 +1227,14 @@
     update(dt) {
       this.elapsedSec += dt;
 
+      if (this.state === CONFIG.STATES.COMPLETING) {
+        this.completionTimer += dt;
+        if (this.completionTimer >= CONFIG.COMPLETING_DURATION_SEC) {
+          this.setState(CONFIG.STATES.COMPLETE);
+        }
+        return;
+      }
+
       if (this.state !== CONFIG.STATES.PLAYING) return;
 
       this.map.update(dt);
@@ -1229,21 +1245,77 @@
         this.ui.updateTelemetry(this.player, this.state);
         if (this.map.getTile(col, row) === CONFIG.TILES.TERMINAL) {
           this.sound.playComplete();
-          this.setState(CONFIG.STATES.COMPLETE);
+          this.completionTimer = 0;
+          this.setState(CONFIG.STATES.COMPLETING);
         }
       });
 
-      if (this.security.isPlayerDetected(this.player.col, this.player.row, this.map)) {
+      if (
+        this.state === CONFIG.STATES.PLAYING &&
+        this.security.isPlayerDetected(this.player.col, this.player.row, this.map)
+      ) {
         this.sound.playAlert();
         this.setState(CONFIG.STATES.DETECTED);
       }
     }
 
+    renderLevelHints(level) {
+      if (!level.hints || this.state !== CONFIG.STATES.PLAYING) return;
+      const size = CONFIG.TILE_SIZE;
+      this.ctx.save();
+      this.ctx.font = 'bold 10px Consolas, monospace';
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'bottom';
+
+      for (const hint of level.hints) {
+        const cx = (hint.col + 0.5) * size;
+        const bottomY = (hint.row + 1) * size - 4;
+        const metrics = this.ctx.measureText(hint.text);
+        const padW = metrics.width + 10;
+
+        this.ctx.fillStyle = 'rgba(5, 9, 16, 0.8)';
+        this.ctx.fillRect(cx - padW / 2, bottomY - 14, padW, 14);
+        this.ctx.fillStyle = '#38bdf8';
+        this.ctx.fillText(hint.text, cx, bottomY - 2);
+      }
+      this.ctx.restore();
+    }
+
+    renderCompletionAnimation() {
+      if (this.state !== CONFIG.STATES.COMPLETING) return;
+      const progress = Math.min(1, this.completionTimer / CONFIG.COMPLETING_DURATION_SEC);
+      const pos = this.player.getRenderPosition();
+
+      this.ctx.save();
+      // Expanding emerald shockwave rings
+      for (let i = 0; i < 3; i++) {
+        const ringProg = Math.max(0, Math.min(1, progress * 1.4 - i * 0.2));
+        if (ringProg <= 0) continue;
+        const radius = 12 + ringProg * 78;
+        const alpha = (1 - ringProg) * 0.75;
+        this.ctx.strokeStyle = `rgba(52, 211, 153, ${alpha})`;
+        this.ctx.lineWidth = 3;
+        this.ctx.beginPath();
+        this.ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+        this.ctx.stroke();
+      }
+
+      // Bright extraction flash
+      this.ctx.fillStyle = `rgba(52, 211, 153, ${(1 - progress) * 0.35})`;
+      this.ctx.beginPath();
+      this.ctx.arc(pos.x, pos.y, 26 + progress * 18, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.restore();
+    }
+
     render() {
+      const level = LEVELS[this.currentLevelIndex];
       this.ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
       this.map.render(this.ctx, this.elapsedSec, this.state === CONFIG.STATES.PLAYING ? this.player : null);
+      this.renderLevelHints(level);
       this.security.render(this.ctx, this.map);
       this.player.render(this.ctx);
+      this.renderCompletionAnimation();
     }
 
     loop(timestamp) {
