@@ -16,6 +16,9 @@
     CYCLE_PHASE_SEC: 2.0,
     CYCLE_PHASE_COUNT: 4,
     CYCLE_WARNING_SEC: 0.75,
+    ELECTRIC_CYCLE_SEC: 3.0,
+    ELECTRIC_ON_SEC: 1.5,
+    ELECTRIC_WARN_SEC: 0.65,
     COMPLETING_DURATION_SEC: 0.95,
     MAX_DT_SEC: 0.05,
     TILES: Object.freeze({
@@ -146,27 +149,48 @@
     },
     {
       id: 2,
-      code: '03 // REACTOR VAULT',
-      name: 'Reactor Vault',
-      description: 'High-security containment corridor with synchronized patrols.',
+      code: '03 // POWER GRID',
+      name: 'Power Grid',
+      description: 'Interconnected pressure plates, rotating lasers, and timed electrical floors.',
       start: { col: 1, row: 10 },
       cameras: [
-        { col: 6, row: 9, range: 3, schedule: ['LEFT', 'OFF', 'RIGHT', 'OFF'] },
-        { col: 10, row: 5, range: 3, schedule: ['LEFT', 'RIGHT', 'OFF', 'OFF'] },
-        { col: 17, row: 1, range: 3, schedule: ['LEFT', 'OFF', 'DOWN', 'OFF'] },
+        { col: 13, row: 1, range: 3, schedule: ['DOWN', 'OFF', 'DOWN', 'OFF'] },
+        { col: 17, row: 6, range: 3, schedule: ['OFF', 'LEFT', 'OFF', 'UP'] },
+      ],
+      rotatingLasers: [
+        { col: 7, row: 4, range: 2, schedule: ['DOWN', 'LEFT', 'UP', 'RIGHT'] },
+        { col: 14, row: 8, range: 2, schedule: ['UP', 'RIGHT', 'DOWN', 'LEFT'] },
+      ],
+      pressurePlates: [
+        { col: 3, row: 8, circuit: 'A', label: 'A' },
+        { col: 11, row: 9, circuit: 'B', label: 'B' },
+      ],
+      electricFloors: [
+        { col: 5, row: 6, circuit: 'A' },
+        { col: 6, row: 6, circuit: 'A' },
+        { col: 14, row: 5, circuit: 'B' },
+        { col: 15, row: 5, circuit: 'B' },
+        { col: 10, row: 2, circuit: 'TIMED' },
+        { col: 11, row: 2, circuit: 'TIMED' },
+      ],
+      hints: [
+        { col: 3, row: 8, text: 'PLATE A' },
+        { col: 11, row: 9, text: 'PLATE B' },
+        { col: 10, row: 2, text: 'TIMED GRID' },
+        { col: 18, row: 2, text: 'EXIT' },
       ],
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-        [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 1],
-        [1, 0, 1, 1, 1, 0, 1, 0, 2, 1, 1, 2, 0, 1, 0, 1, 1, 1, 0, 1],
-        [1, 0, 1, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 1],
-        [1, 0, 1, 0, 2, 1, 1, 1, 4, 1, 1, 4, 1, 1, 1, 2, 0, 1, 0, 1],
-        [1, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 1],
-        [1, 0, 1, 1, 1, 0, 2, 0, 1, 4, 4, 1, 0, 2, 0, 1, 1, 1, 0, 1],
-        [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
-        [1, 1, 4, 0, 1, 1, 5, 1, 1, 0, 0, 1, 1, 5, 1, 1, 0, 4, 1, 1],
-        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-        [1, 0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 2, 0, 0, 1, 0, 0, 2, 0, 1],
+        [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 0, 2, 1, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1],
+        [1, 0, 0, 1, 0, 0, 0, 0, 5, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+        [1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1],
+        [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1],
+        [1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 2, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 2, 0, 1, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1],
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
       ],
     },
@@ -337,31 +361,71 @@
   }
 
   /**
-   * Predictable 4-phase security cycle clock, cameras, and moving laser barriers.
+   * Predictable 4-phase security cycle clock, cameras, moving/rotating lasers,
+   * pressure plates, and electrical floor hazards.
    */
   class SecurityCycleSystem {
     constructor() {
       this.cycleTime = 0;
+      this.electricTime = 0;
       this.cameras = [];
       this.movingLasers = [];
+      this.rotatingLasers = [];
+      this.pressurePlates = [];
+      this.electricFloors = [];
+      this.circuits = new Map();
     }
 
-    loadHazards(cameraDefs, laserDefs = []) {
+    loadHazards(level) {
       this.cycleTime = 0;
-      this.cameras = (cameraDefs ?? []).map((def) => ({
+      this.electricTime = 0;
+      this.cameras = (level.cameras ?? []).map((def) => ({
         col: def.col,
         row: def.row,
         range: def.range,
         schedule: [...def.schedule],
       }));
-      this.movingLasers = (laserDefs ?? []).map((def) => ({
+      this.movingLasers = (level.movingLasers ?? []).map((def) => ({
         schedule: def.schedule.map((cells) => cells.map((c) => ({ ...c }))),
       }));
+      this.rotatingLasers = (level.rotatingLasers ?? []).map((def) => ({
+        col: def.col,
+        row: def.row,
+        range: def.range,
+        schedule: [...def.schedule],
+      }));
+      this.pressurePlates = (level.pressurePlates ?? []).map((p) => ({ ...p, active: false }));
+      this.electricFloors = (level.electricFloors ?? []).map((f) => ({ ...f }));
+      this.circuits.clear();
+      for (const plate of this.pressurePlates) {
+        this.circuits.set(plate.circuit, true); // true = energized, false = deactivated
+      }
     }
 
     update(dt) {
       const totalDuration = CONFIG.CYCLE_PHASE_SEC * CONFIG.CYCLE_PHASE_COUNT;
       this.cycleTime = (this.cycleTime + dt) % totalDuration;
+      this.electricTime = (this.electricTime + dt) % CONFIG.ELECTRIC_CYCLE_SEC;
+    }
+
+    handlePlayerStep(col, row, sound) {
+      for (const plate of this.pressurePlates) {
+        if (plate.col === col && plate.row === row) {
+          plate.active = !plate.active;
+          const energized = !plate.active;
+          this.circuits.set(plate.circuit, energized);
+          sound?.playDoor();
+        }
+      }
+    }
+
+    getTimedElectricState() {
+      // OFF for first half (0..1.5s), ON for second half (1.5..3.0s)
+      const offDuration = CONFIG.ELECTRIC_CYCLE_SEC - CONFIG.ELECTRIC_ON_SEC;
+      const isLive = this.electricTime >= offDuration;
+      const isWarning =
+        !isLive && this.electricTime >= offDuration - CONFIG.ELECTRIC_WARN_SEC;
+      return { isLive, isWarning };
     }
 
     getCycleInfo() {
@@ -409,7 +473,122 @@
           return true;
         }
       }
+      for (const rot of this.rotatingLasers) {
+        const dir = rot.schedule[phaseIndex];
+        const tiles = this.getBeamTiles(rot, dir, map);
+        if (tiles.some((t) => t.col === playerCol && t.row === playerRow)) {
+          return true;
+        }
+      }
+      const timed = this.getTimedElectricState();
+      for (const floor of this.electricFloors) {
+        if (floor.col !== playerCol || floor.row !== playerRow) continue;
+        if (floor.circuit === 'TIMED' && timed.isLive) return true;
+        if (floor.circuit !== 'TIMED' && this.circuits.get(floor.circuit)) return true;
+      }
       return false;
+    }
+
+    renderElectricSystems(ctx) {
+      const size = CONFIG.TILE_SIZE;
+      const timed = this.getTimedElectricState();
+
+      // Electrical floor hazards
+      for (const floor of this.electricFloors) {
+        const x = floor.col * size;
+        const y = floor.row * size;
+        const isTimed = floor.circuit === 'TIMED';
+        const isLive = isTimed ? timed.isLive : Boolean(this.circuits.get(floor.circuit));
+        const isWarn = isTimed && timed.isWarning;
+
+        if (isLive) {
+          ctx.fillStyle = 'rgba(255, 59, 92, 0.28)';
+          ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
+          ctx.strokeStyle = '#ff3b5c';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, y + 4, size - 8, size - 8);
+        } else if (isWarn) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.26)';
+          ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, y + 4, size - 8, size - 8);
+        } else {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 6, y + 6, size - 12, size - 12);
+        }
+
+        ctx.fillStyle = isLive ? '#ff3b5c' : isWarn ? '#fbbf24' : '#34d399';
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isTimed ? '⚡' : floor.circuit, x + size / 2, y + size / 2);
+      }
+
+      // Pressure plates
+      for (const plate of this.pressurePlates) {
+        const x = plate.col * size;
+        const y = plate.row * size;
+        ctx.fillStyle = plate.active ? 'rgba(52, 211, 153, 0.25)' : 'rgba(56, 189, 248, 0.2)';
+        ctx.fillRect(x + 8, y + 8, size - 16, size - 16);
+        ctx.strokeStyle = plate.active ? '#34d399' : '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 8, y + 8, size - 16, size - 16);
+
+        ctx.fillStyle = '#e2ecf8';
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(plate.label, x + size / 2, y + size / 2);
+      }
+    }
+
+    renderRotatingLasers(ctx, map, info) {
+      const size = CONFIG.TILE_SIZE;
+      for (const rot of this.rotatingLasers) {
+        const dir = rot.schedule[info.phaseIndex];
+        const nextDir = rot.schedule[info.nextPhaseIndex];
+
+        if (nextDir && nextDir !== dir) {
+          const nextTiles = this.getBeamTiles(rot, nextDir, map);
+          ctx.save();
+          ctx.strokeStyle = info.isWarning ? 'rgba(251, 191, 36, 0.65)' : 'rgba(251, 191, 36, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          for (const t of nextTiles) {
+            ctx.strokeRect(t.col * size + 5, t.row * size + 5, size - 10, size - 10);
+          }
+          ctx.restore();
+        }
+
+        const activeTiles = this.getBeamTiles(rot, dir, map);
+        if (activeTiles.length > 0) {
+          const cx = (rot.col + 0.5) * size;
+          const cy = (rot.row + 0.5) * size;
+          const last = activeTiles[activeTiles.length - 1];
+          ctx.save();
+          ctx.strokeStyle = '#ff3b5c';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = '#ff3b5c';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo((last.col + 0.5) * size, (last.row + 0.5) * size);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const cx = (rot.col + 0.5) * size;
+        const cy = (rot.row + 0.5) * size;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
 
     renderMovingLasers(ctx, info) {
@@ -459,7 +638,9 @@
     render(ctx, map) {
       const size = CONFIG.TILE_SIZE;
       const info = this.getCycleInfo();
+      this.renderElectricSystems(ctx);
       this.renderMovingLasers(ctx, info);
+      this.renderRotatingLasers(ctx, map, info);
 
       for (const cam of this.cameras) {
         const currentDir = cam.schedule[info.phaseIndex];
@@ -1188,7 +1369,7 @@
       this.input = new InputManager();
       this.map = new FacilityMap(initialLevel.layout);
       this.security = new SecurityCycleSystem();
-      this.security.loadHazards(initialLevel.cameras, initialLevel.movingLasers);
+      this.security.loadHazards(initialLevel);
       this.player = new Player(initialLevel.start.col, initialLevel.start.row);
       this.ui = new InterfaceController(this.sound);
 
@@ -1233,7 +1414,7 @@
       this.currentLevelIndex = levelId;
       const level = LEVELS[levelId];
       this.map.loadLayout(level.layout);
-      this.security.loadHazards(level.cameras, level.movingLasers);
+      this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
       this.ui.updateTelemetry(this.player, this.state);
       this.ui.updateTimeline(this.security.getCycleInfo());
@@ -1242,7 +1423,7 @@
     startShift() {
       const level = LEVELS[this.currentLevelIndex];
       this.map.loadLayout(level.layout);
-      this.security.loadHazards(level.cameras, level.movingLasers);
+      this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
@@ -1322,6 +1503,7 @@
 
       this.player.update(dt, this.input, this.map, this.sound, (col, row) => {
         this.ui.updateTelemetry(this.player, this.state);
+        this.security.handlePlayerStep(col, row, this.sound);
         if (this.map.getTile(col, row) === CONFIG.TILES.TERMINAL) {
           this.sound.playComplete();
           this.completionTimer = 0;
