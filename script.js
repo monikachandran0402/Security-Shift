@@ -589,6 +589,7 @@
         row: def.row,
         range: def.range,
         schedule: [...def.schedule],
+        aiState: 'IDLE',
       }));
       this.movingLasers = (level.movingLasers ?? []).map((def) => ({
         schedule: def.schedule.map((cells) => cells.map((c) => ({ ...c }))),
@@ -604,12 +605,15 @@
         row: def.row,
         range: def.range,
         schedule: [...def.schedule],
+        aiState: 'IDLE',
       }));
       this.robots = (level.robots ?? []).map((def) => ({
         path: def.path.map((p) => ({ ...p })),
         stepSec: def.stepSec ?? CONFIG.ROBOT_STEP_SEC,
+        visionRange: def.visionRange ?? 2,
         timer: 0,
         index: 0,
+        aiState: 'PATROL',
       }));
       this.movingObstacles = (level.movingObstacles ?? []).map((def) => ({
         schedule: def.schedule.map((cells) => cells.map((c) => ({ ...c }))),
@@ -726,6 +730,34 @@
       return map.getTile(player.col, player.row) === CONFIG.TILES.HIDING_ZONE;
     }
 
+    getRobotFacing(robot) {
+      if (robot.path.length < 2) return 'RIGHT';
+      const cur = robot.path[robot.index];
+      const next = robot.path[(robot.index + 1) % robot.path.length];
+      const dx = next.col - cur.col;
+      const dy = next.row - cur.row;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        return dx >= 0 ? 'RIGHT' : 'LEFT';
+      }
+      return dy >= 0 ? 'DOWN' : 'UP';
+    }
+
+    getRobotVisionTiles(robot, map) {
+      if (robot.path.length === 0) return [];
+      const cur = robot.path[robot.index];
+      const facing = this.getRobotFacing(robot);
+      const vec = DIRECTION_VECTORS[facing];
+      const tiles = [];
+
+      for (let step = 1; step <= robot.visionRange; step++) {
+        const c = cur.col + vec.dx * step;
+        const r = cur.row + vec.dy * step;
+        if (!map.isWalkable(c, r)) break;
+        tiles.push({ col: c, row: r });
+      }
+      return tiles;
+    }
+
     getRobotRenderCenter(robot) {
       const size = CONFIG.TILE_SIZE;
       const cur = robot.path[robot.index];
@@ -743,6 +775,17 @@
       const hitbox = player.getHitbox();
       const { phaseIndex } = this.getCycleInfo();
       const inSafeZone = this.isInSafeZone(player, map);
+
+      // Reset AI unit states before evaluation
+      for (const cam of this.cameras) {
+        cam.aiState = cam.schedule[phaseIndex] === 'OFF' ? 'IDLE' : 'SCANNING';
+      }
+      for (const spot of this.spotlights) {
+        spot.aiState = spot.schedule[phaseIndex] === 'OFF' ? 'IDLE' : 'SCANNING';
+      }
+      for (const robot of this.robots) {
+        robot.aiState = 'PATROL';
+      }
 
       // 1. Moving obstacle crush check
       if (this.isBlockedByObstacle(player.col, player.row)) {
@@ -793,7 +836,7 @@
         }
       }
 
-      // 5. Cameras & Spotlights (shielded inside hiding zones, grace warning window)
+      // 5. Cameras, Spotlights & Robot Vision Cones (shielded inside hiding zones)
       if (!inSafeZone) {
         for (const cam of this.cameras) {
           const dir = cam.schedule[phaseIndex];
@@ -801,6 +844,7 @@
           for (const t of tiles) {
             const rect = { x: t.col * size + 4, y: t.row * size + 4, w: size - 8, h: size - 8 };
             if (circleIntersectsRect(hitbox, rect)) {
+              cam.aiState = 'WARNING';
               return { fatal: false, reason: FAILURE_REASONS.CAMERA };
             }
           }
@@ -812,7 +856,19 @@
           for (const t of tiles) {
             const rect = { x: t.col * size + 4, y: t.row * size + 4, w: size - 8, h: size - 8 };
             if (circleIntersectsRect(hitbox, rect)) {
+              spot.aiState = 'WARNING';
               return { fatal: false, reason: FAILURE_REASONS.SPOTLIGHT };
+            }
+          }
+        }
+
+        for (const robot of this.robots) {
+          const tiles = this.getRobotVisionTiles(robot, map);
+          for (const t of tiles) {
+            const rect = { x: t.col * size + 5, y: t.row * size + 5, w: size - 10, h: size - 10 };
+            if (circleIntersectsRect(hitbox, rect)) {
+              robot.aiState = 'WARNING';
+              return { fatal: false, reason: FAILURE_REASONS.ROBOT };
             }
           }
         }
@@ -881,35 +937,66 @@
       }
     }
 
-    renderRobots(ctx) {
+    renderRobots(ctx, map) {
       const size = CONFIG.TILE_SIZE;
       for (const robot of this.robots) {
         if (robot.path.length === 0) continue;
-        const cur = robot.path[robot.index];
         const next = robot.path[(robot.index + 1) % robot.path.length];
-        const t = Math.min(1, robot.timer / robot.stepSec);
-        const smooth = t * t * (3 - 2 * t);
 
-        // Next patrol tile preview
+        // 1. Patrol route line
+        if (robot.path.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          robot.path.forEach((pt, idx) => {
+            const px = (pt.col + 0.5) * size;
+            const py = (pt.row + 0.5) * size;
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 2. Forward detection vision cone
+        const visionTiles = this.getRobotVisionTiles(robot, map);
+        const isWarn = robot.aiState === 'WARNING';
+        for (const t of visionTiles) {
+          ctx.fillStyle = isWarn ? 'rgba(255, 59, 92, 0.34)' : 'rgba(255, 59, 92, 0.14)';
+          ctx.fillRect(t.col * size + 4, t.row * size + 4, size - 8, size - 8);
+        }
+
+        // 3. Next patrol tile preview
         ctx.save();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([3, 3]);
         ctx.strokeRect(next.col * size + 10, next.row * size + 10, size - 20, size - 20);
         ctx.restore();
 
         const { x: rx, y: ry } = this.getRobotRenderCenter(robot);
+        const facingVec = DIRECTION_VECTORS[this.getRobotFacing(robot)];
 
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(rx - 13, ry - 13, 26, 26);
-        ctx.strokeStyle = '#ff3b5c';
+        ctx.strokeStyle = isWarn ? '#fbbf24' : '#ff3b5c';
         ctx.lineWidth = 2;
         ctx.strokeRect(rx - 13, ry - 13, 26, 26);
 
-        ctx.fillStyle = '#ff3b5c';
+        // Directional AI sensor eye
+        ctx.fillStyle = isWarn ? '#fbbf24' : '#ff3b5c';
         ctx.beginPath();
-        ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+        ctx.arc(rx + facingVec.dx * 6, ry + facingVec.dy * 6, 4.5, 0, Math.PI * 2);
         ctx.fill();
+
+        if (isWarn) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 12px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('!', rx, ry - 18);
+        }
       }
     }
 
@@ -1067,7 +1154,7 @@
       this.renderSpotlights(ctx, map, info);
       this.renderMovingLasers(ctx, info);
       this.renderRotatingLasers(ctx, map, info);
-      this.renderRobots(ctx);
+      this.renderRobots(ctx, map);
 
       for (const cam of this.cameras) {
         const currentDir = cam.schedule[info.phaseIndex];
