@@ -140,10 +140,10 @@
               </div>
             </section>
 
-            <!-- Sound Settings View -->
-            <section class="menu-panel menu-subpanel" data-panel="sound" aria-label="Sound Settings" hidden>
+            <!-- Settings View -->
+            <section class="menu-panel menu-subpanel" data-panel="sound" aria-label="Settings" hidden>
               <div class="subpanel-head">
-                <h2>SOUND SETTINGS</h2>
+                <h2>SETTINGS</h2>
                 <button type="button" class="btn-back" data-back>BACK</button>
               </div>
               <div class="settings-list">
@@ -176,6 +176,23 @@
                     <span class="setting-desc" id="ui-vol-label">60%</span>
                   </label>
                   <input type="range" id="slider-ui" min="0" max="100" value="60">
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <span class="setting-name">FULLSCREEN MODE</span>
+                    <span class="setting-desc">Toggle distraction-free facility display</span>
+                  </div>
+                  <button type="button" class="btn-toggle" id="toggle-fullscreen" aria-pressed="false">
+                    OFF
+                  </button>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <span class="setting-name">KEYBOARD CONTROLS</span>
+                    <span class="setting-desc">
+                      <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move &middot; <kbd>E</kbd> Door &middot; <kbd>P</kbd> Pause &middot; <kbd>R</kbd> Reset
+                    </span>
+                  </div>
                 </div>
                 <div class="settings-actions">
                   <button type="button" class="btn-secondary" id="btn-test-sound">TEST AUDIO SIGNAL</button>

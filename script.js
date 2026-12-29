@@ -1767,6 +1767,7 @@
       this.levelGridEl = document.getElementById('level-grid');
 
       this.toggleAudioBtn = document.getElementById('toggle-audio');
+      this.toggleFullscreenBtn = document.getElementById('toggle-fullscreen');
       this.hudMuteBtn = document.getElementById('hud-mute');
       this.sfxSlider = document.getElementById('slider-sfx');
       this.musicSlider = document.getElementById('slider-music');
@@ -1942,6 +1943,24 @@
       this.testSoundBtn.addEventListener('click', () => {
         this.sound.playComplete();
       });
+
+      if (this.toggleFullscreenBtn) {
+        const updateFsLabel = () => {
+          const isFs = Boolean(document.fullscreenElement);
+          this.toggleFullscreenBtn.setAttribute('aria-pressed', String(isFs));
+          this.toggleFullscreenBtn.textContent = isFs ? 'ON' : 'OFF';
+        };
+        this.toggleFullscreenBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        });
+        document.addEventListener('fullscreenchange', updateFsLabel);
+        updateFsLabel();
+      }
     }
 
     showMenuView(viewName) {
