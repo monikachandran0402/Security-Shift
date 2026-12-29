@@ -24,6 +24,16 @@
             <span class="hud-label">STATUS</span>
             <span class="hud-value status-badge" id="hud-status" data-state="ready">STANDBY</span>
           </div>
+          <div class="hud-cell hud-timeline-cell">
+            <span class="hud-label">SECURITY CYCLE <span id="hud-cycle-phase">PHASE 1/4</span></span>
+            <div class="cycle-timeline" id="hud-timeline" aria-label="Security Cycle Timeline">
+              <div class="cycle-segment" data-phase="0"><span>P1</span></div>
+              <div class="cycle-segment" data-phase="1"><span>P2</span></div>
+              <div class="cycle-segment" data-phase="2"><span>P3</span></div>
+              <div class="cycle-segment" data-phase="3"><span>P4</span></div>
+              <div class="cycle-playhead" id="hud-playhead"></div>
+            </div>
+          </div>
           <div class="hud-cell hud-objective">
             <span class="hud-label">OBJECTIVE</span>
             <span class="hud-value" id="hud-objective">Select Operation</span>
@@ -116,8 +126,8 @@
                   <p>Walls and pillars block movement. Press <kbd>E</kbd> (or bump) at security doors to open them.</p>
                 </article>
                 <article class="info-card">
-                  <h3>OBJECTIVE</h3>
-                  <p>Navigate hazard corridors and step onto the glowing green Security Terminal to clear the sector.</p>
+                  <h3>SECURITY CYCLES</h3>
+                  <p>Cameras follow predictable 4-phase cycles shown in the HUD timeline. Watch yellow next-move indicators and move during safe windows.</p>
                 </article>
                 <article class="info-card">
                   <h3>CONTROLS</h3>

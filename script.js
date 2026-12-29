@@ -13,6 +13,9 @@
     MOVE_DURATION_SEC: 0.11,
     BUMP_DURATION_SEC: 0.16,
     DOOR_ANIM_SPEED: 4.5,
+    CYCLE_PHASE_SEC: 2.0,
+    CYCLE_PHASE_COUNT: 4,
+    CYCLE_WARNING_SEC: 0.75,
     MAX_DT_SEC: 0.05,
     TILES: Object.freeze({
       FLOOR: 0,
@@ -28,6 +31,7 @@
       PLAYING: 'PLAYING',
       PAUSED: 'PAUSED',
       COMPLETE: 'COMPLETE',
+      DETECTED: 'DETECTED',
     }),
     COLORS: Object.freeze({
       FLOOR_A: '#0b121e',
@@ -40,7 +44,6 @@
       HAZARD_STRIPE: 'rgba(251, 191, 36, 0.16)',
       DOOR_FRAME: '#334155',
       DOOR_PANEL: '#fbbf24',
-      DOOR_GLOW: 'rgba(251, 191, 36, 0.25)',
       TERMINAL_GLOW: 'rgba(52, 211, 153, 0.22)',
       TERMINAL_CORE: '#34d399',
       PLAYER_BODY: '#38bdf8',
@@ -48,20 +51,27 @@
       PLAYER_VISOR: '#e0f2fe',
       PLAYER_SHADOW: 'rgba(0, 0, 0, 0.45)',
       BUMP_FLASH: '#ff3b5c',
+      CAMERA_ACTIVE: '#ff3b5c',
+      CAMERA_INACTIVE: '#475569',
+      CAMERA_NEXT: '#fbbf24',
     }),
   });
 
   /**
    * Playable facility sectors with walls (1), pillars (2), terminals (3),
-   * hazard strips (4), and interactive security doors (5).
+   * hazard strips (4), security doors (5), and predictable security cameras.
    */
   const LEVELS = [
     {
       id: 0,
       code: '01 // PERIMETER',
       name: 'Perimeter Gate',
-      description: 'Outer security wing with server pillars and security doors.',
+      description: 'Outer security wing with predictable camera sweep cycles.',
       start: { col: 2, row: 9 },
+      cameras: [
+        { col: 7, row: 6, range: 3, schedule: ['LEFT', 'OFF', 'UP', 'OFF'] },
+        { col: 15, row: 2, range: 3, schedule: ['DOWN', 'DOWN', 'OFF', 'OFF'] },
+      ],
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
@@ -81,8 +91,13 @@
       id: 1,
       code: '02 // SERVER CORE',
       name: 'Data Nexus',
-      description: 'Dense server rack maze protecting the central terminal.',
+      description: 'Dense server rack maze with alternating scanner beams.',
       start: { col: 1, row: 2 },
+      cameras: [
+        { col: 5, row: 6, range: 3, schedule: ['RIGHT', 'OFF', 'LEFT', 'OFF'] },
+        { col: 9, row: 1, range: 2, schedule: ['DOWN', 'OFF', 'DOWN', 'OFF'] },
+        { col: 14, row: 6, range: 3, schedule: ['OFF', 'LEFT', 'OFF', 'UP'] },
+      ],
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1],
@@ -102,8 +117,13 @@
       id: 2,
       code: '03 // REACTOR VAULT',
       name: 'Reactor Vault',
-      description: 'High-security containment corridor with sealed bulkheads.',
+      description: 'High-security containment corridor with synchronized patrols.',
       start: { col: 1, row: 10 },
+      cameras: [
+        { col: 6, row: 9, range: 3, schedule: ['LEFT', 'OFF', 'RIGHT', 'OFF'] },
+        { col: 10, row: 5, range: 3, schedule: ['LEFT', 'RIGHT', 'OFF', 'OFF'] },
+        { col: 17, row: 1, range: 3, schedule: ['LEFT', 'OFF', 'DOWN', 'OFF'] },
+      ],
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 1],
@@ -202,6 +222,11 @@
       this.playTone(135, 0.11, 'sawtooth', this.sfxVolume * 0.7);
     }
 
+    playAlert() {
+      this.playTone(240, 0.14, 'sawtooth', this.sfxVolume);
+      setTimeout(() => this.playTone(170, 0.22, 'sawtooth', this.sfxVolume), 120);
+    }
+
     playComplete() {
       this.playTone(523.25, 0.12, 'triangle', this.sfxVolume);
       setTimeout(() => this.playTone(659.25, 0.14, 'triangle', this.sfxVolume), 90);
@@ -277,6 +302,159 @@
     clear() {
       this.heldDirections.length = 0;
       this.bufferedDirection = null;
+    }
+  }
+
+  /**
+   * Predictable 4-phase security cycle clock and camera manager.
+   */
+  class SecurityCycleSystem {
+    constructor() {
+      this.cycleTime = 0;
+      this.cameras = [];
+    }
+
+    loadCameras(cameraDefs) {
+      this.cycleTime = 0;
+      this.cameras = (cameraDefs ?? []).map((def) => ({
+        col: def.col,
+        row: def.row,
+        range: def.range,
+        schedule: [...def.schedule],
+      }));
+    }
+
+    update(dt) {
+      const totalDuration = CONFIG.CYCLE_PHASE_SEC * CONFIG.CYCLE_PHASE_COUNT;
+      this.cycleTime = (this.cycleTime + dt) % totalDuration;
+    }
+
+    getCycleInfo() {
+      const totalDuration = CONFIG.CYCLE_PHASE_SEC * CONFIG.CYCLE_PHASE_COUNT;
+      const phaseIndex = Math.floor(this.cycleTime / CONFIG.CYCLE_PHASE_SEC);
+      const nextPhaseIndex = (phaseIndex + 1) % CONFIG.CYCLE_PHASE_COUNT;
+      const timeInPhase = this.cycleTime % CONFIG.CYCLE_PHASE_SEC;
+      const timeRemaining = CONFIG.CYCLE_PHASE_SEC - timeInPhase;
+
+      return {
+        phaseIndex,
+        nextPhaseIndex,
+        phaseProgress: timeInPhase / CONFIG.CYCLE_PHASE_SEC,
+        cycleProgress: this.cycleTime / totalDuration,
+        isWarning: timeRemaining <= CONFIG.CYCLE_WARNING_SEC,
+      };
+    }
+
+    getBeamTiles(cam, direction, map) {
+      if (!direction || direction === 'OFF') return [];
+      const vec = DIRECTION_VECTORS[direction];
+      const tiles = [];
+
+      for (let step = 1; step <= cam.range; step++) {
+        const c = cam.col + vec.dx * step;
+        const r = cam.row + vec.dy * step;
+        if (!map.isWalkable(c, r)) break;
+        tiles.push({ col: c, row: r });
+      }
+      return tiles;
+    }
+
+    isPlayerDetected(playerCol, playerRow, map) {
+      const { phaseIndex } = this.getCycleInfo();
+      for (const cam of this.cameras) {
+        const dir = cam.schedule[phaseIndex];
+        const tiles = this.getBeamTiles(cam, dir, map);
+        if (tiles.some((t) => t.col === playerCol && t.row === playerRow)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    render(ctx, map) {
+      const size = CONFIG.TILE_SIZE;
+      const info = this.getCycleInfo();
+
+      for (const cam of this.cameras) {
+        const currentDir = cam.schedule[info.phaseIndex];
+        const nextDir = cam.schedule[info.nextPhaseIndex];
+
+        // 1. Render predicted next-phase indicator (dashed amber zone / arrow)
+        if (nextDir !== 'OFF' && nextDir !== currentDir) {
+          const nextTiles = this.getBeamTiles(cam, nextDir, map);
+          const alpha = info.isWarning ? 0.32 : 0.12;
+          ctx.save();
+          ctx.strokeStyle = `rgba(251, 191, 36, ${alpha + 0.2})`;
+          ctx.fillStyle = `rgba(251, 191, 36, ${alpha * 0.45})`;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          for (const t of nextTiles) {
+            ctx.fillRect(t.col * size + 4, t.row * size + 4, size - 8, size - 8);
+            ctx.strokeRect(t.col * size + 4, t.row * size + 4, size - 8, size - 8);
+          }
+          ctx.restore();
+        }
+
+        // 2. Render active detection beam
+        if (currentDir !== 'OFF') {
+          const activeTiles = this.getBeamTiles(cam, currentDir, map);
+          for (let i = 0; i < activeTiles.length; i++) {
+            const t = activeTiles[i];
+            const fade = 1 - i * 0.15;
+            ctx.fillStyle = `rgba(255, 59, 92, ${0.26 * fade})`;
+            ctx.fillRect(t.col * size + 2, t.row * size + 2, size - 4, size - 4);
+
+            ctx.strokeStyle = `rgba(255, 59, 92, ${0.65 * fade})`;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(t.col * size + 2.5, t.row * size + 2.5, size - 5, size - 5);
+          }
+        }
+
+        // 3. Render camera mount, lens, and phase countdown ring
+        const cx = (cam.col + 0.5) * size;
+        const cy = (cam.row + 0.5) * size;
+        const isActive = currentDir !== 'OFF';
+
+        // Phase countdown arc
+        ctx.strokeStyle = info.isWarning ? CONFIG.COLORS.CAMERA_NEXT : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(
+          cx,
+          cy,
+          16,
+          -Math.PI / 2,
+          -Math.PI / 2 + (1 - info.phaseProgress) * Math.PI * 2,
+        );
+        ctx.stroke();
+
+        // Camera body
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isActive ? CONFIG.COLORS.CAMERA_ACTIVE : CONFIG.COLORS.CAMERA_INACTIVE;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Current scan direction lens
+        if (isActive) {
+          const vec = DIRECTION_VECTORS[currentDir];
+          ctx.fillStyle = CONFIG.COLORS.CAMERA_ACTIVE;
+          ctx.beginPath();
+          ctx.arc(cx + vec.dx * 5, cy + vec.dy * 5, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Next-direction preview chevron
+        if (nextDir !== 'OFF') {
+          const nVec = DIRECTION_VECTORS[nextDir];
+          ctx.fillStyle = CONFIG.COLORS.CAMERA_NEXT;
+          ctx.beginPath();
+          ctx.arc(cx + nVec.dx * 19, cy + nVec.dy * 19, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
   }
 
@@ -376,7 +554,6 @@
         }
       }
 
-      // Draw contextual [E] prompt when player faces a nearby door
       if (player) {
         const target = player.getFacingTile();
         if (this.isDoorTile(target.col, target.row)) {
@@ -437,12 +614,10 @@
     }
 
     drawDoorTile(ctx, x, y, size, openProgress) {
-      // Threshold frame
       ctx.fillStyle = CONFIG.COLORS.DOOR_FRAME;
       ctx.fillRect(x + 2, y + 2, size - 4, 5);
       ctx.fillRect(x + 2, y + size - 7, size - 4, 5);
 
-      // Sliding split security panels
       const half = (size - 8) / 2;
       const slide = openProgress * (half - 3);
 
@@ -453,7 +628,6 @@
       ctx.fillRect(x + 4, y + 8, half - slide, size - 16);
       ctx.fillRect(x + size / 2 + slide, y + 8, half - slide, size - 16);
 
-      // Warning laser/amber seam when closed
       if (openProgress < 0.95) {
         ctx.fillStyle = CONFIG.COLORS.DOOR_PANEL;
         ctx.fillRect(x + size / 2 - 1, y + 8, 2, size - 16);
@@ -540,7 +714,6 @@
       const nextCol = this.col + vec.dx;
       const nextRow = this.row + vec.dy;
 
-      // Auto-open closed security doors when bumping into them
       if (map.getTile(nextCol, nextRow) === CONFIG.TILES.DOOR_CLOSED) {
         map.toggleDoor(nextCol, nextRow);
         sound?.playDoor();
@@ -579,7 +752,6 @@
         this.bumpTimer = Math.max(0, this.bumpTimer - dt);
       }
 
-      // Fade footstep trail
       for (let i = this.trail.length - 1; i >= 0; i--) {
         this.trail[i].life -= dt;
         if (this.trail[i].life <= 0) this.trail.splice(i, 1);
@@ -630,7 +802,6 @@
     }
 
     render(ctx) {
-      // Footstep energy trail
       for (const step of this.trail) {
         const alpha = (step.life / 0.28) * 0.28;
         ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
@@ -644,13 +815,11 @@
       const isBumping = this.bumpTimer > 0;
       const breathScale = this.isMoving ? 1 : 1 + Math.sin(this.idleTime * 3.2) * 0.03;
 
-      // Ground shadow
       ctx.fillStyle = CONFIG.COLORS.PLAYER_SHADOW;
       ctx.beginPath();
       ctx.ellipse(x, y + radius * 0.78, radius * 0.88, radius * 0.38, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Animated walking stride feet
       if (this.isMoving) {
         const stride = Math.sin(this.walkCycle) * 4;
         ctx.fillStyle = CONFIG.COLORS.PLAYER_SUIT;
@@ -660,7 +829,6 @@
         ctx.fill();
       }
 
-      // Operative chassis
       ctx.fillStyle = isBumping ? CONFIG.COLORS.BUMP_FLASH : CONFIG.COLORS.PLAYER_BODY;
       ctx.beginPath();
       ctx.arc(x, y, radius * breathScale, 0, Math.PI * 2);
@@ -670,7 +838,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Directional visor with subtle idle scan pulse
       const vec = DIRECTION_VECTORS[this.facing];
       const visorGlow = this.isMoving ? 1 : 0.8 + 0.2 * Math.sin(this.idleTime * 4);
       ctx.fillStyle = `rgba(224, 242, 254, ${visorGlow})`;
@@ -698,6 +865,9 @@
       this.objectiveEl = document.getElementById('hud-objective');
       this.coordsEl = document.getElementById('hud-coords');
       this.stateEl = document.getElementById('hud-state');
+      this.cyclePhaseEl = document.getElementById('hud-cycle-phase');
+      this.playheadEl = document.getElementById('hud-playhead');
+      this.cycleSegments = [...document.querySelectorAll('#hud-timeline .cycle-segment')];
 
       this.mainMenuEl = document.getElementById('main-menu');
       this.menuSelectedLevelEl = document.getElementById('menu-selected-level');
@@ -841,6 +1011,17 @@
       }
     }
 
+    updateTimeline(cycleInfo) {
+      this.cyclePhaseEl.textContent = `PHASE ${cycleInfo.phaseIndex + 1}/${CONFIG.CYCLE_PHASE_COUNT}`;
+      this.playheadEl.style.left = `${(cycleInfo.cycleProgress * 100).toFixed(2)}%`;
+
+      this.cycleSegments.forEach((seg, idx) => {
+        const isCurrent = idx === cycleInfo.phaseIndex;
+        seg.dataset.active = isCurrent ? 'true' : 'false';
+        seg.dataset.warning = isCurrent && cycleInfo.isWarning ? 'true' : 'false';
+      });
+    }
+
     updateTelemetry(player, state) {
       const colText = String(player.col).padStart(2, '0');
       const rowText = String(player.row).padStart(2, '0');
@@ -870,6 +1051,15 @@
           'PAUSED',
           'Facility systems are on hold. Resume your patrol when ready.',
           'RESUME SHIFT',
+        );
+      } else if (state === CONFIG.STATES.DETECTED) {
+        this.setStatus('DETECTED', 'detected');
+        this.objectiveEl.textContent = 'Security Alert Triggered!';
+        this.showOverlay(
+          'SECURITY BREACH',
+          'DETECTED',
+          'You entered an active camera scan zone. Study the cycle timeline and move during safe windows.',
+          'RETRY SECTOR',
         );
       } else if (state === CONFIG.STATES.COMPLETE) {
         this.setStatus('VERIFIED', 'complete');
@@ -911,6 +1101,8 @@
       this.sound = new SoundManager();
       this.input = new InputManager();
       this.map = new FacilityMap(initialLevel.layout);
+      this.security = new SecurityCycleSystem();
+      this.security.loadCameras(initialLevel.cameras);
       this.player = new Player(initialLevel.start.col, initialLevel.start.row);
       this.ui = new InterfaceController(this.sound);
 
@@ -935,6 +1127,7 @@
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
       this.setState(CONFIG.STATES.MAIN_MENU);
+      this.ui.updateTimeline(this.security.getCycleInfo());
 
       requestAnimationFrame((timestamp) => {
         this.lastFrameTime = timestamp;
@@ -953,16 +1146,20 @@
       this.currentLevelIndex = levelId;
       const level = LEVELS[levelId];
       this.map.loadLayout(level.layout);
+      this.security.loadCameras(level.cameras);
       this.player.setSpawn(level.start.col, level.start.row);
       this.ui.updateTelemetry(this.player, this.state);
+      this.ui.updateTimeline(this.security.getCycleInfo());
     }
 
     startShift() {
       const level = LEVELS[this.currentLevelIndex];
       this.map.loadLayout(level.layout);
+      this.security.loadCameras(level.cameras);
       this.player.setSpawn(level.start.col, level.start.row);
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
+      this.ui.updateTimeline(this.security.getCycleInfo());
     }
 
     setState(nextState) {
@@ -976,7 +1173,6 @@
       if (action === 'INTERACT' && this.state === CONFIG.STATES.PLAYING) {
         const target = this.player.getFacingTile();
         if (this.map.isDoorTile(target.col, target.row)) {
-          // Prevent closing a door if player is standing inside it
           if (target.col === this.player.col && target.row === this.player.row) return;
           this.map.toggleDoor(target.col, target.row);
           this.sound.playDoor();
@@ -989,7 +1185,10 @@
           this.startShift();
         } else if (this.state === CONFIG.STATES.PAUSED) {
           this.setState(CONFIG.STATES.PLAYING);
-        } else if (this.state === CONFIG.STATES.COMPLETE) {
+        } else if (
+          this.state === CONFIG.STATES.COMPLETE ||
+          this.state === CONFIG.STATES.DETECTED
+        ) {
           this.startShift();
         }
         return;
@@ -1006,7 +1205,7 @@
         return;
       }
 
-      if (action === 'RESET' && this.state === CONFIG.STATES.PLAYING) {
+      if (action === 'RESET' && (this.state === CONFIG.STATES.PLAYING || this.state === CONFIG.STATES.DETECTED)) {
         this.startShift();
       }
     }
@@ -1023,6 +1222,9 @@
       if (this.state !== CONFIG.STATES.PLAYING) return;
 
       this.map.update(dt);
+      this.security.update(dt);
+      this.ui.updateTimeline(this.security.getCycleInfo());
+
       this.player.update(dt, this.input, this.map, this.sound, (col, row) => {
         this.ui.updateTelemetry(this.player, this.state);
         if (this.map.getTile(col, row) === CONFIG.TILES.TERMINAL) {
@@ -1030,11 +1232,17 @@
           this.setState(CONFIG.STATES.COMPLETE);
         }
       });
+
+      if (this.security.isPlayerDetected(this.player.col, this.player.row, this.map)) {
+        this.sound.playAlert();
+        this.setState(CONFIG.STATES.DETECTED);
+      }
     }
 
     render() {
       this.ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
       this.map.render(this.ctx, this.elapsedSec, this.state === CONFIG.STATES.PLAYING ? this.player : null);
+      this.security.render(this.ctx, this.map);
       this.player.render(this.ctx);
     }
 

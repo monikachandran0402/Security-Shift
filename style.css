@@ -192,6 +192,60 @@
     color: var(--light-yellow);
   }
 
+  .hud-timeline-cell {
+    min-width: 190px;
+  }
+
+  .cycle-timeline {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    padding: 3px;
+    background: rgba(5, 9, 16, 0.9);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .cycle-segment {
+    display: grid;
+    place-items: center;
+    height: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    background: rgba(30, 41, 59, 0.6);
+    border-radius: 3px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .cycle-segment[data-active="true"] {
+    color: #05080e;
+    background: var(--light-blue);
+  }
+
+  .cycle-segment[data-warning="true"] {
+    background: var(--light-yellow);
+    color: #05080e;
+  }
+
+  .cycle-playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: var(--light-red);
+    box-shadow: 0 0 8px var(--light-red);
+    pointer-events: none;
+  }
+
+  .status-badge[data-state="detected"] {
+    color: var(--light-red);
+  }
+
   .control-strip {
     display: flex;
     flex-wrap: wrap;
