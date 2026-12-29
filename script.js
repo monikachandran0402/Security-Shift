@@ -343,6 +343,52 @@
     },
   ];
 
+  const FAILURE_REASONS = Object.freeze({
+    CAMERA: {
+      tag: 'OPTICAL DETECTION',
+      title: 'SPOTTED BY CAMERA',
+      message: 'You entered an active security camera line of sight. Move during OFF phases.',
+    },
+    SPOTLIGHT: {
+      tag: 'SURVEILLANCE LOCK',
+      title: 'CAUGHT IN SPOTLIGHT',
+      message: 'A surveillance spotlight locked onto you. Use green HIDE zones for cover.',
+    },
+    LASER: {
+      tag: 'BARRIER BREACH',
+      title: 'LASER IMPACT',
+      message: 'You intersected an active laser barrier. Predict the next rotation before crossing.',
+    },
+    ROBOT: {
+      tag: 'PATROL INTERCEPT',
+      title: 'ROBOT COLLISION',
+      message: 'A patrolling security robot intercepted your operative.',
+    },
+    ELECTRIC: {
+      tag: 'GRID DISCHARGE',
+      title: 'HIGH-VOLTAGE SHOCK',
+      message: 'You stepped onto an energized electrical floor. Use pressure plates or wait for OFF.',
+    },
+    CRUSH: {
+      tag: 'BULKHEAD SEAL',
+      title: 'BULKHEAD IMPACT',
+      message: 'A shifting security bulkhead closed onto your position.',
+    },
+    LOCKDOWN: {
+      tag: 'TIME EXPIRED',
+      title: 'LOCKDOWN SEALED',
+      message: 'The facility lockdown countdown reached zero before you reached the vault exit.',
+    },
+  });
+
+  function circleIntersectsRect(circle, rect) {
+    const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
+    const dx = circle.x - closestX;
+    const dy = circle.y - closestY;
+    return dx * dx + dy * dy < circle.radius * circle.radius;
+  }
+
   const DIRECTION_VECTORS = Object.freeze({
     UP: { dx: 0, dy: -1 },
     DOWN: { dx: 0, dy: 1 },
@@ -676,54 +722,103 @@
       return tiles;
     }
 
-    isPlayerDetected(playerCol, playerRow, map) {
+    isInSafeZone(player, map) {
+      return map.getTile(player.col, player.row) === CONFIG.TILES.HIDING_ZONE;
+    }
+
+    getRobotRenderCenter(robot) {
+      const size = CONFIG.TILE_SIZE;
+      const cur = robot.path[robot.index];
+      const next = robot.path[(robot.index + 1) % robot.path.length];
+      const t = Math.min(1, robot.timer / robot.stepSec);
+      const smooth = t * t * (3 - 2 * t);
+      return {
+        x: (cur.col + (next.col - cur.col) * smooth * 0.25 + 0.5) * size,
+        y: (cur.row + (next.row - cur.row) * smooth * 0.25 + 0.5) * size,
+      };
+    }
+
+    checkHazards(player, map) {
+      const size = CONFIG.TILE_SIZE;
+      const hitbox = player.getHitbox();
       const { phaseIndex } = this.getCycleInfo();
-      for (const cam of this.cameras) {
-        const dir = cam.schedule[phaseIndex];
-        const tiles = this.getBeamTiles(cam, dir, map);
-        if (tiles.some((t) => t.col === playerCol && t.row === playerRow)) {
-          return true;
+      const inSafeZone = this.isInSafeZone(player, map);
+
+      // 1. Moving obstacle crush check
+      if (this.isBlockedByObstacle(player.col, player.row)) {
+        return { fatal: true, reason: FAILURE_REASONS.CRUSH };
+      }
+
+      // 2. Patrolling security robots (accurate chassis hitbox)
+      for (const robot of this.robots) {
+        if (robot.path.length === 0) continue;
+        const center = this.getRobotRenderCenter(robot);
+        const rect = { x: center.x - 12, y: center.y - 12, w: 24, h: 24 };
+        if (circleIntersectsRect(hitbox, rect)) {
+          return { fatal: true, reason: FAILURE_REASONS.ROBOT };
         }
       }
+
+      // 3. Moving & rotating lasers (instant breach)
       for (const laser of this.movingLasers) {
         const cells = laser.schedule[phaseIndex] ?? [];
-        if (cells.some((c) => c.col === playerCol && c.row === playerRow)) {
-          return true;
+        for (const c of cells) {
+          const rect = { x: c.col * size + 6, y: c.row * size + 6, w: size - 12, h: size - 12 };
+          if (circleIntersectsRect(hitbox, rect)) {
+            return { fatal: true, reason: FAILURE_REASONS.LASER };
+          }
         }
       }
       for (const rot of this.rotatingLasers) {
         const dir = rot.schedule[phaseIndex];
         const tiles = this.getBeamTiles(rot, dir, map);
-        if (tiles.some((t) => t.col === playerCol && t.row === playerRow)) {
-          return true;
-        }
-      }
-      const timed = this.getTimedElectricState();
-      for (const floor of this.electricFloors) {
-        if (floor.col !== playerCol || floor.row !== playerRow) continue;
-        if (floor.circuit === 'TIMED' && timed.isLive) return true;
-        if (floor.circuit !== 'TIMED' && this.circuits.get(floor.circuit)) return true;
-      }
-
-      // Hiding zones shield against spotlights
-      const inHidingZone = map.getTile(playerCol, playerRow) === CONFIG.TILES.HIDING_ZONE;
-      if (!inHidingZone) {
-        for (const spot of this.spotlights) {
-          const dir = spot.schedule[phaseIndex];
-          const tiles = this.getSpotlightTiles(spot, dir, map);
-          if (tiles.some((t) => t.col === playerCol && t.row === playerRow)) {
-            return true;
+        for (const t of tiles) {
+          const rect = { x: t.col * size + 6, y: t.row * size + 6, w: size - 12, h: size - 12 };
+          if (circleIntersectsRect(hitbox, rect)) {
+            return { fatal: true, reason: FAILURE_REASONS.LASER };
           }
         }
       }
 
-      for (const robot of this.robots) {
-        const pos = robot.path[robot.index];
-        if (pos && pos.col === playerCol && pos.row === playerRow) {
-          return true;
+      // 4. Electrical floor hazards
+      const timed = this.getTimedElectricState();
+      for (const floor of this.electricFloors) {
+        const isLive = floor.circuit === 'TIMED'
+          ? timed.isLive
+          : Boolean(this.circuits.get(floor.circuit));
+        if (!isLive) continue;
+        const rect = { x: floor.col * size + 6, y: floor.row * size + 6, w: size - 12, h: size - 12 };
+        if (circleIntersectsRect(hitbox, rect)) {
+          return { fatal: true, reason: FAILURE_REASONS.ELECTRIC };
         }
       }
-      return false;
+
+      // 5. Cameras & Spotlights (shielded inside hiding zones, grace warning window)
+      if (!inSafeZone) {
+        for (const cam of this.cameras) {
+          const dir = cam.schedule[phaseIndex];
+          const tiles = this.getBeamTiles(cam, dir, map);
+          for (const t of tiles) {
+            const rect = { x: t.col * size + 4, y: t.row * size + 4, w: size - 8, h: size - 8 };
+            if (circleIntersectsRect(hitbox, rect)) {
+              return { fatal: false, reason: FAILURE_REASONS.CAMERA };
+            }
+          }
+        }
+
+        for (const spot of this.spotlights) {
+          const dir = spot.schedule[phaseIndex];
+          const tiles = this.getSpotlightTiles(spot, dir, map);
+          for (const t of tiles) {
+            const rect = { x: t.col * size + 4, y: t.row * size + 4, w: size - 8, h: size - 8 };
+            if (circleIntersectsRect(hitbox, rect)) {
+              return { fatal: false, reason: FAILURE_REASONS.SPOTLIGHT };
+            }
+          }
+        }
+      }
+
+      return null;
     }
 
     renderMovingObstacles(ctx, info) {
@@ -803,8 +898,7 @@
         ctx.strokeRect(next.col * size + 10, next.row * size + 10, size - 20, size - 20);
         ctx.restore();
 
-        const rx = (cur.col + (next.col - cur.col) * smooth * 0.25 + 0.5) * size;
-        const ry = (cur.row + (next.row - cur.row) * smooth * 0.25 + 0.5) * size;
+        const { x: rx, y: ry } = this.getRobotRenderCenter(robot);
 
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(rx - 13, ry - 13, 26, 26);
@@ -1393,6 +1487,11 @@
       }
     }
 
+    getHitbox() {
+      const pos = this.getRenderPosition();
+      return { x: pos.x, y: pos.y, radius: 13 };
+    }
+
     getRenderPosition() {
       const t = this.isMoving ? this.moveProgress : 0;
       const eased = 1 - (1 - t) * (1 - t);
@@ -1657,7 +1756,7 @@
       this.stateEl.textContent = state;
     }
 
-    syncState(state, level) {
+    syncState(state, level, failureReason = null) {
       this.levelEl.textContent = level.code;
       this.stateEl.textContent = state;
 
@@ -1681,12 +1780,13 @@
           'RESUME SHIFT',
         );
       } else if (state === CONFIG.STATES.DETECTED) {
+        const reason = failureReason ?? FAILURE_REASONS.CAMERA;
         this.setStatus('DETECTED', 'detected');
-        this.objectiveEl.textContent = 'Security Alert Triggered!';
+        this.objectiveEl.textContent = reason.title;
         this.showOverlay(
-          'SECURITY BREACH',
-          'DETECTED',
-          'You entered an active camera scan zone. Study the cycle timeline and move during safe windows.',
+          reason.tag,
+          reason.title,
+          reason.message,
           'RETRY SECTOR',
         );
       } else if (state === CONFIG.STATES.COMPLETE) {
@@ -1717,10 +1817,15 @@
       this.statusEl.dataset.state = stateAttr;
     }
 
-    setWarning(isDanger) {
+    setWarning(isDanger, isSafeZone = false) {
       if (isDanger) {
         this.setStatus('WARNING!', 'warning');
-      } else if (this.statusEl.dataset.state === 'warning') {
+      } else if (isSafeZone) {
+        this.setStatus('HIDDEN', 'complete');
+      } else if (
+        this.statusEl.dataset.state === 'warning' ||
+        this.statusEl.dataset.state === 'complete'
+      ) {
         this.setStatus('ACTIVE', 'active');
       }
     }
@@ -1759,6 +1864,7 @@
       this.elapsedSec = 0;
       this.completionTimer = 0;
       this.dangerTimer = 0;
+      this.failureReason = null;
       this.lockdownRemaining = initialLevel.lockdownSec ?? null;
       this.lastFrameTime = 0;
 
@@ -1819,10 +1925,11 @@
       this.ui.updateTimeline(this.security.getCycleInfo());
     }
 
-    setState(nextState) {
+    setState(nextState, failureReason = null) {
       this.state = nextState;
+      this.failureReason = failureReason;
       const level = LEVELS[this.currentLevelIndex];
-      this.ui.syncState(nextState, level);
+      this.ui.syncState(nextState, level, failureReason);
       this.ui.updateTelemetry(this.player, nextState);
     }
 
@@ -1896,7 +2003,7 @@
         this.ui.updateLockdown(this.lockdownRemaining);
         if (this.lockdownRemaining <= 0) {
           this.sound.playAlert();
-          this.setState(CONFIG.STATES.DETECTED);
+          this.setState(CONFIG.STATES.DETECTED, FAILURE_REASONS.LOCKDOWN);
           return;
         }
       }
@@ -1920,17 +2027,28 @@
       });
 
       if (this.state === CONFIG.STATES.PLAYING) {
-        const inDanger = this.security.isPlayerDetected(this.player.col, this.player.row, this.map);
-        if (inDanger) {
-          this.dangerTimer += dt;
-          this.ui.setWarning(true);
-          if (this.dangerTimer >= CONFIG.DETECTION_GRACE_SEC) {
+        const hit = this.security.checkHazards(this.player, this.map);
+        const inSafeZone = this.security.isInSafeZone(this.player, this.map);
+
+        if (hit) {
+          if (hit.fatal) {
             this.sound.playAlert();
-            this.setState(CONFIG.STATES.DETECTED);
+            this.setState(CONFIG.STATES.DETECTED, hit.reason);
+          } else {
+            this.dangerTimer += dt;
+            this.ui.setWarning(true, inSafeZone);
+            if (this.dangerTimer >= CONFIG.DETECTION_GRACE_SEC) {
+              this.sound.playAlert();
+              this.setState(CONFIG.STATES.DETECTED, hit.reason);
+            }
           }
-        } else if (this.dangerTimer > 0) {
-          this.dangerTimer = Math.max(0, this.dangerTimer - dt * 2.5);
-          if (this.dangerTimer === 0) this.ui.setWarning(false);
+        } else {
+          if (this.dangerTimer > 0) {
+            this.dangerTimer = Math.max(0, this.dangerTimer - dt * 2.5);
+          }
+          if (this.dangerTimer === 0) {
+            this.ui.setWarning(false, inSafeZone);
+          }
         }
       }
     }
