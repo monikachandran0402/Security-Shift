@@ -10,8 +10,9 @@
     GRID_ROWS: 12,
     CANVAS_WIDTH: 960,
     CANVAS_HEIGHT: 576,
-    MOVE_DURATION_SEC: 0.115,
+    MOVE_DURATION_SEC: 0.11,
     BUMP_DURATION_SEC: 0.16,
+    DOOR_ANIM_SPEED: 4.5,
     MAX_DT_SEC: 0.05,
     TILES: Object.freeze({
       FLOOR: 0,
@@ -19,6 +20,8 @@
       PILLAR: 2,
       TERMINAL: 3,
       HAZARD: 4,
+      DOOR_CLOSED: 5,
+      DOOR_OPEN: 6,
     }),
     STATES: Object.freeze({
       MAIN_MENU: 'MAIN_MENU',
@@ -35,9 +38,13 @@
       WALL_TRIM: '#38bdf8',
       PILLAR_BASE: '#152033',
       HAZARD_STRIPE: 'rgba(251, 191, 36, 0.16)',
+      DOOR_FRAME: '#334155',
+      DOOR_PANEL: '#fbbf24',
+      DOOR_GLOW: 'rgba(251, 191, 36, 0.25)',
       TERMINAL_GLOW: 'rgba(52, 211, 153, 0.22)',
       TERMINAL_CORE: '#34d399',
       PLAYER_BODY: '#38bdf8',
+      PLAYER_SUIT: '#0284c7',
       PLAYER_VISOR: '#e0f2fe',
       PLAYER_SHADOW: 'rgba(0, 0, 0, 0.45)',
       BUMP_FLASH: '#ff3b5c',
@@ -45,22 +52,23 @@
   });
 
   /**
-   * Playable facility sectors selectable from the Main Menu.
+   * Playable facility sectors with walls (1), pillars (2), terminals (3),
+   * hazard strips (4), and interactive security doors (5).
    */
   const LEVELS = [
     {
       id: 0,
       code: '01 // PERIMETER',
       name: 'Perimeter Gate',
-      description: 'Outer security wing with server pillars and hazard airlocks.',
+      description: 'Outer security wing with server pillars and security doors.',
       start: { col: 2, row: 9 },
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
         [1, 0, 2, 0, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 0, 0, 2, 3, 0, 1],
-        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 1],
         [1, 0, 0, 0, 0, 1, 0, 0, 1, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 1],
-        [1, 1, 4, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 4, 4, 1, 1, 1],
+        [1, 1, 5, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 5, 4, 1, 1, 1],
         [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
         [1, 0, 0, 2, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 2, 0, 0, 0, 1],
         [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
@@ -79,9 +87,9 @@
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1],
         [1, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 1],
-        [1, 0, 0, 0, 4, 0, 1, 0, 2, 3, 2, 0, 0, 1, 0, 4, 0, 0, 0, 1],
-        [1, 1, 4, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 4, 1, 1],
-        [1, 0, 0, 0, 0, 0, 1, 1, 4, 1, 1, 4, 1, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 5, 0, 1, 0, 2, 3, 2, 0, 0, 1, 0, 5, 0, 0, 0, 1],
+        [1, 1, 5, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 4, 1, 1],
+        [1, 0, 0, 0, 0, 0, 1, 1, 5, 1, 1, 5, 1, 1, 0, 0, 0, 0, 0, 1],
         [1, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 1],
         [1, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1],
         [1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1],
@@ -94,18 +102,18 @@
       id: 2,
       code: '03 // REACTOR VAULT',
       name: 'Reactor Vault',
-      description: 'High-security containment corridor with narrow choke points.',
+      description: 'High-security containment corridor with sealed bulkheads.',
       start: { col: 1, row: 10 },
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 1],
         [1, 0, 1, 1, 1, 0, 1, 0, 2, 1, 1, 2, 0, 1, 0, 1, 1, 1, 0, 1],
-        [1, 0, 1, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 1, 0, 1],
+        [1, 0, 1, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 1],
         [1, 0, 1, 0, 2, 1, 1, 1, 4, 1, 1, 4, 1, 1, 1, 2, 0, 1, 0, 1],
-        [1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1],
+        [1, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 1],
         [1, 0, 1, 1, 1, 0, 2, 0, 1, 4, 4, 1, 0, 2, 0, 1, 1, 1, 0, 1],
         [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
-        [1, 1, 4, 0, 1, 1, 4, 1, 1, 0, 0, 1, 1, 4, 1, 1, 0, 4, 1, 1],
+        [1, 1, 4, 0, 1, 1, 5, 1, 1, 0, 0, 1, 1, 5, 1, 1, 0, 4, 1, 1],
         [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
         [1, 0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 2, 0, 0, 1, 0, 0, 2, 0, 1],
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -182,7 +190,12 @@
     }
 
     playMove() {
-      this.playTone(320, 0.04, 'sine', this.sfxVolume * 0.45);
+      this.playTone(300, 0.038, 'sine', this.sfxVolume * 0.4);
+    }
+
+    playDoor() {
+      this.playTone(440, 0.08, 'triangle', this.sfxVolume * 0.7);
+      setTimeout(() => this.playTone(660, 0.1, 'sine', this.sfxVolume * 0.6), 55);
     }
 
     playBump() {
@@ -197,7 +210,7 @@
   }
 
   /**
-   * Tracks keyboard state and queues directional inputs for crisp grid traversal.
+   * Tracks keyboard state and buffers directional/interaction inputs.
    */
   class InputManager {
     constructor() {
@@ -230,7 +243,10 @@
 
       if (event.repeat) return;
 
-      if (event.code === 'KeyP' || event.code === 'Escape') {
+      if (event.code === 'KeyE') {
+        event.preventDefault();
+        this.onActionCallback?.('INTERACT');
+      } else if (event.code === 'KeyP' || event.code === 'Escape') {
         event.preventDefault();
         this.onActionCallback?.('TOGGLE_PAUSE');
       } else if (event.code === 'KeyR') {
@@ -265,10 +281,11 @@
   }
 
   /**
-   * Represents the facility grid, tile collision rules, and environment rendering.
+   * Represents the facility grid, tile collision rules, door states, and rendering.
    */
   class FacilityMap {
     constructor(layout) {
+      this.doors = new Map();
       this.loadLayout(layout);
     }
 
@@ -276,6 +293,15 @@
       this.grid = layout.map((row) => [...row]);
       this.rows = this.grid.length;
       this.cols = this.grid[0].length;
+      this.doors.clear();
+
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          if (this.grid[r][c] === CONFIG.TILES.DOOR_CLOSED) {
+            this.doors.set(`${c},${r}`, { open: false, progress: 0 });
+          }
+        }
+      }
     }
 
     isInside(col, row) {
@@ -287,12 +313,44 @@
       return this.grid[row][col];
     }
 
-    isWalkable(col, row) {
+    isDoorTile(col, row) {
       const tile = this.getTile(col, row);
-      return tile !== CONFIG.TILES.WALL && tile !== CONFIG.TILES.PILLAR;
+      return tile === CONFIG.TILES.DOOR_CLOSED || tile === CONFIG.TILES.DOOR_OPEN;
     }
 
-    render(ctx, elapsedSec) {
+    isWalkable(col, row) {
+      const tile = this.getTile(col, row);
+      return (
+        tile !== CONFIG.TILES.WALL &&
+        tile !== CONFIG.TILES.PILLAR &&
+        tile !== CONFIG.TILES.DOOR_CLOSED
+      );
+    }
+
+    toggleDoor(col, row) {
+      const key = `${col},${row}`;
+      const door = this.doors.get(key);
+      if (!door) return false;
+
+      door.open = !door.open;
+      this.grid[row][col] = door.open
+        ? CONFIG.TILES.DOOR_OPEN
+        : CONFIG.TILES.DOOR_CLOSED;
+      return true;
+    }
+
+    update(dt) {
+      for (const door of this.doors.values()) {
+        const target = door.open ? 1 : 0;
+        if (door.progress < target) {
+          door.progress = Math.min(1, door.progress + dt * CONFIG.DOOR_ANIM_SPEED);
+        } else if (door.progress > target) {
+          door.progress = Math.max(0, door.progress - dt * CONFIG.DOOR_ANIM_SPEED);
+        }
+      }
+    }
+
+    render(ctx, elapsedSec, player) {
       const size = CONFIG.TILE_SIZE;
 
       for (let row = 0; row < this.rows; row++) {
@@ -311,7 +369,18 @@
             this.drawPillarTile(ctx, x, y, size, elapsedSec, row + col);
           } else if (tile === CONFIG.TILES.TERMINAL) {
             this.drawTerminalTile(ctx, x, y, size, elapsedSec);
+          } else if (this.isDoorTile(col, row)) {
+            const door = this.doors.get(`${col},${row}`);
+            this.drawDoorTile(ctx, x, y, size, door?.progress ?? 0);
           }
+        }
+      }
+
+      // Draw contextual [E] prompt when player faces a nearby door
+      if (player) {
+        const target = player.getFacingTile();
+        if (this.isDoorTile(target.col, target.row)) {
+          this.drawDoorPrompt(ctx, target.col * size, target.row * size, size);
         }
       }
     }
@@ -367,6 +436,44 @@
       ctx.fillRect(x + size * 0.5 - 3, y + pad + 6, 6, 3);
     }
 
+    drawDoorTile(ctx, x, y, size, openProgress) {
+      // Threshold frame
+      ctx.fillStyle = CONFIG.COLORS.DOOR_FRAME;
+      ctx.fillRect(x + 2, y + 2, size - 4, 5);
+      ctx.fillRect(x + 2, y + size - 7, size - 4, 5);
+
+      // Sliding split security panels
+      const half = (size - 8) / 2;
+      const slide = openProgress * (half - 3);
+
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      ctx.fillRect(x + 4, y + 8, size - 8, size - 16);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x + 4, y + 8, half - slide, size - 16);
+      ctx.fillRect(x + size / 2 + slide, y + 8, half - slide, size - 16);
+
+      // Warning laser/amber seam when closed
+      if (openProgress < 0.95) {
+        ctx.fillStyle = CONFIG.COLORS.DOOR_PANEL;
+        ctx.fillRect(x + size / 2 - 1, y + 8, 2, size - 16);
+      }
+    }
+
+    drawDoorPrompt(ctx, x, y, size) {
+      ctx.fillStyle = 'rgba(5, 9, 16, 0.85)';
+      ctx.fillRect(x + 11, y - 16, 26, 15);
+      ctx.strokeStyle = CONFIG.COLORS.DOOR_PANEL;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 11.5, y - 15.5, 25, 14);
+
+      ctx.fillStyle = CONFIG.COLORS.DOOR_PANEL;
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('[E]', x + size / 2, y - 8.5);
+    }
+
     drawTerminalTile(ctx, x, y, size, elapsedSec) {
       const pulse = 0.65 + 0.35 * Math.sin(elapsedSec * 4);
       const cx = x + size / 2;
@@ -387,10 +494,12 @@
   }
 
   /**
-   * Grid-locked player operative with smooth visual interpolation and collision bump feedback.
+   * Grid-locked player operative with idle/walking animations, footstep trail,
+   * and wall/door collision feedback.
    */
   class Player {
     constructor(startCol, startRow) {
+      this.trail = [];
       this.setSpawn(startCol, startRow);
     }
 
@@ -408,9 +517,19 @@
       this.facing = 'RIGHT';
       this.isMoving = false;
       this.moveProgress = 0;
-
+      this.walkCycle = 0;
+      this.idleTime = 0;
       this.bumpTimer = 0;
       this.bumpVec = { dx: 0, dy: 0 };
+      this.trail.length = 0;
+    }
+
+    getFacingTile() {
+      const vec = DIRECTION_VECTORS[this.facing];
+      return {
+        col: this.col + vec.dx,
+        row: this.row + vec.dy,
+      };
     }
 
     tryMove(direction, map, sound) {
@@ -421,12 +540,27 @@
       const nextCol = this.col + vec.dx;
       const nextRow = this.row + vec.dy;
 
+      // Auto-open closed security doors when bumping into them
+      if (map.getTile(nextCol, nextRow) === CONFIG.TILES.DOOR_CLOSED) {
+        map.toggleDoor(nextCol, nextRow);
+        sound?.playDoor();
+        this.bumpTimer = CONFIG.BUMP_DURATION_SEC * 0.6;
+        this.bumpVec = vec;
+        return false;
+      }
+
       if (!map.isWalkable(nextCol, nextRow)) {
         this.bumpTimer = CONFIG.BUMP_DURATION_SEC;
         this.bumpVec = vec;
         sound?.playBump();
         return false;
       }
+
+      this.trail.push({
+        x: (this.col + 0.5) * CONFIG.TILE_SIZE,
+        y: (this.row + 0.5) * CONFIG.TILE_SIZE,
+        life: 0.28,
+      });
 
       this.fromCol = this.col;
       this.fromRow = this.row;
@@ -439,11 +573,20 @@
     }
 
     update(dt, input, map, sound, onStepComplete) {
+      this.idleTime += dt;
+
       if (this.bumpTimer > 0) {
         this.bumpTimer = Math.max(0, this.bumpTimer - dt);
       }
 
+      // Fade footstep trail
+      for (let i = this.trail.length - 1; i >= 0; i--) {
+        this.trail[i].life -= dt;
+        if (this.trail[i].life <= 0) this.trail.splice(i, 1);
+      }
+
       if (this.isMoving) {
+        this.walkCycle += dt * 18;
         this.moveProgress += dt / CONFIG.MOVE_DURATION_SEC;
         if (this.moveProgress >= 1) {
           this.moveProgress = 0;
@@ -476,33 +619,61 @@
         bumpOffsetY = this.bumpVec.dy * bumpRatio * 6;
       }
 
+      const bobY = this.isMoving
+        ? -Math.abs(Math.sin(this.moveProgress * Math.PI)) * 3.5
+        : Math.sin(this.idleTime * 3.2) * 1.4;
+
       return {
         x: (interpCol + 0.5) * CONFIG.TILE_SIZE + bumpOffsetX,
-        y: (interpRow + 0.5) * CONFIG.TILE_SIZE + bumpOffsetY,
+        y: (interpRow + 0.5) * CONFIG.TILE_SIZE + bumpOffsetY + bobY,
       };
     }
 
     render(ctx) {
+      // Footstep energy trail
+      for (const step of this.trail) {
+        const alpha = (step.life / 0.28) * 0.28;
+        ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(step.x, step.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       const { x, y } = this.getRenderPosition();
       const radius = CONFIG.TILE_SIZE * 0.31;
       const isBumping = this.bumpTimer > 0;
+      const breathScale = this.isMoving ? 1 : 1 + Math.sin(this.idleTime * 3.2) * 0.03;
 
+      // Ground shadow
       ctx.fillStyle = CONFIG.COLORS.PLAYER_SHADOW;
       ctx.beginPath();
-      ctx.ellipse(x, y + radius * 0.72, radius * 0.9, radius * 0.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + radius * 0.78, radius * 0.88, radius * 0.38, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // Animated walking stride feet
+      if (this.isMoving) {
+        const stride = Math.sin(this.walkCycle) * 4;
+        ctx.fillStyle = CONFIG.COLORS.PLAYER_SUIT;
+        ctx.beginPath();
+        ctx.arc(x - 5, y + radius * 0.65 + stride, 4, 0, Math.PI * 2);
+        ctx.arc(x + 5, y + radius * 0.65 - stride, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Operative chassis
       ctx.fillStyle = isBumping ? CONFIG.COLORS.BUMP_FLASH : CONFIG.COLORS.PLAYER_BODY;
       ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.arc(x, y, radius * breathScale, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#082f49';
       ctx.lineWidth = 2;
       ctx.stroke();
 
+      // Directional visor with subtle idle scan pulse
       const vec = DIRECTION_VECTORS[this.facing];
-      ctx.fillStyle = CONFIG.COLORS.PLAYER_VISOR;
+      const visorGlow = this.isMoving ? 1 : 0.8 + 0.2 * Math.sin(this.idleTime * 4);
+      ctx.fillStyle = `rgba(224, 242, 254, ${visorGlow})`;
       ctx.beginPath();
       ctx.arc(
         x + vec.dx * (radius * 0.45),
@@ -522,21 +693,18 @@
     constructor(sound) {
       this.sound = sound;
 
-      // HUD
       this.levelEl = document.getElementById('hud-level');
       this.statusEl = document.getElementById('hud-status');
       this.objectiveEl = document.getElementById('hud-objective');
       this.coordsEl = document.getElementById('hud-coords');
       this.stateEl = document.getElementById('hud-state');
 
-      // Main Menu
       this.mainMenuEl = document.getElementById('main-menu');
       this.menuSelectedLevelEl = document.getElementById('menu-selected-level');
       this.menuSoundBadgeEl = document.getElementById('menu-sound-badge');
       this.panels = [...this.mainMenuEl.querySelectorAll('[data-panel]')];
       this.levelGridEl = document.getElementById('level-grid');
 
-      // Sound controls
       this.toggleAudioBtn = document.getElementById('toggle-audio');
       this.sfxSlider = document.getElementById('slider-sfx');
       this.uiSlider = document.getElementById('slider-ui');
@@ -544,7 +712,6 @@
       this.uiVolLabel = document.getElementById('ui-vol-label');
       this.testSoundBtn = document.getElementById('btn-test-sound');
 
-      // In-game Overlay
       this.overlayEl = document.getElementById('game-overlay');
       this.overlayTagEl = document.getElementById('overlay-tag');
       this.overlayTitleEl = document.getElementById('overlay-title');
@@ -806,6 +973,17 @@
     }
 
     handleAction(action) {
+      if (action === 'INTERACT' && this.state === CONFIG.STATES.PLAYING) {
+        const target = this.player.getFacingTile();
+        if (this.map.isDoorTile(target.col, target.row)) {
+          // Prevent closing a door if player is standing inside it
+          if (target.col === this.player.col && target.row === this.player.row) return;
+          this.map.toggleDoor(target.col, target.row);
+          this.sound.playDoor();
+        }
+        return;
+      }
+
       if (action === 'CONFIRM') {
         if (this.state === CONFIG.STATES.MAIN_MENU) {
           this.startShift();
@@ -844,6 +1022,7 @@
 
       if (this.state !== CONFIG.STATES.PLAYING) return;
 
+      this.map.update(dt);
       this.player.update(dt, this.input, this.map, this.sound, (col, row) => {
         this.ui.updateTelemetry(this.player, this.state);
         if (this.map.getTile(col, row) === CONFIG.TILES.TERMINAL) {
@@ -855,7 +1034,7 @@
 
     render() {
       this.ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
-      this.map.render(this.ctx, this.elapsedSec);
+      this.map.render(this.ctx, this.elapsedSec, this.state === CONFIG.STATES.PLAYING ? this.player : null);
       this.player.render(this.ctx);
     }
 
