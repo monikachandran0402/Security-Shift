@@ -2172,6 +2172,7 @@
 
       this.state = CONFIG.STATES.MAIN_MENU;
       this.elapsedSec = 0;
+      this.introTimer = 0;
       this.completionTimer = 0;
       this.dangerTimer = 0;
       this.warningBeepCooldown = 0;
@@ -2256,6 +2257,7 @@
       this.security.loadHazards(level);
       this.player.setSpawn(level.start.col, level.start.row);
       this.particles.particles.length = 0;
+      this.introTimer = 1.6;
       this.dangerTimer = 0;
       this.warningBeepCooldown = 0;
       this.lastCyclePhase = 0;
@@ -2347,6 +2349,10 @@
       }
 
       if (this.state !== CONFIG.STATES.PLAYING) return;
+
+      if (this.introTimer > 0) {
+        this.introTimer = Math.max(0, this.introTimer - dt);
+      }
 
       if (this.lockdownRemaining !== null) {
         this.lockdownRemaining = Math.max(0, this.lockdownRemaining - dt);
@@ -2550,6 +2556,36 @@
       this.ctx.fillRect(0, 0, w, h);
     }
 
+    renderLevelIntro(level) {
+      if (this.state !== CONFIG.STATES.PLAYING || this.introTimer <= 0) return;
+      const ratio = this.introTimer / 1.6;
+      const alpha = ratio > 0.75 ? (1 - ratio) / 0.25 : ratio / 0.75;
+      const fadeAlpha = Math.max(0, Math.min(1, alpha));
+      const w = CONFIG.CANVAS_WIDTH;
+      const h = CONFIG.CANVAS_HEIGHT;
+
+      this.ctx.save();
+      this.ctx.fillStyle = `rgba(5, 8, 14, ${ratio * 0.45})`;
+      this.ctx.fillRect(0, 0, w, h);
+
+      this.ctx.globalAlpha = fadeAlpha;
+      this.ctx.fillStyle = 'rgba(10, 16, 28, 0.9)';
+      this.ctx.fillRect(0, h / 2 - 42, w, 84);
+      this.ctx.fillStyle = '#38bdf8';
+      this.ctx.fillRect(0, h / 2 - 42, w, 2);
+      this.ctx.fillRect(0, h / 2 + 40, w, 2);
+
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillStyle = '#fbbf24';
+      this.ctx.font = 'bold 12px Consolas, monospace';
+      this.ctx.fillText(level.code, w / 2, h / 2 - 14);
+      this.ctx.fillStyle = '#e2ecf8';
+      this.ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif';
+      this.ctx.fillText(level.name.toUpperCase(), w / 2, h / 2 + 12);
+      this.ctx.restore();
+    }
+
     render() {
       const level = LEVELS[this.currentLevelIndex];
       this.ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
@@ -2560,6 +2596,7 @@
       this.particles.render(this.ctx);
       this.renderCompletionAnimation();
       this.renderAtmosphere();
+      this.renderLevelIntro(level);
       this.renderDangerWarning();
     }
 
