@@ -12,7 +12,7 @@
       <header class="hud" aria-label="Mission HUD">
         <div class="hud-group hud-brand">
           <span class="hud-kicker">SYS.ONLINE</span>
-          <h1 class="hud-title">SECURITY SHIFT</h1>
+          <span class="hud-title-text">SECURITY SHIFT</span>
         </div>
 
         <div class="hud-group hud-metrics">
@@ -26,7 +26,7 @@
           </div>
           <div class="hud-cell hud-objective">
             <span class="hud-label">OBJECTIVE</span>
-            <span class="hud-value" id="hud-objective">Access Security Terminal</span>
+            <span class="hud-value" id="hud-objective">Select Operation</span>
           </div>
         </div>
       </header>
@@ -39,21 +39,165 @@
           aria-label="Security Shift 2D Facility Grid"
         ></canvas>
 
+        <!-- Main Menu Interface -->
+        <section
+          class="main-menu"
+          id="main-menu"
+          aria-label="Main Menu"
+          data-visible="true"
+          data-view="home"
+        >
+          <div class="security-beacons" aria-hidden="true">
+            <span class="beacon beacon-red"></span>
+            <span class="beacon beacon-blue"></span>
+            <span class="beacon beacon-yellow"></span>
+          </div>
+
+          <div class="menu-shell">
+            <header class="menu-header">
+              <p class="menu-protocol">FACILITY SECURITY OPERATIONS // TERMINAL v2.0</p>
+              <h1 class="animated-title" data-text="SECURITY SHIFT">SECURITY SHIFT</h1>
+              <p class="menu-subtitle">
+                Active Sector: <strong id="menu-selected-level">01 // PERIMETER</strong>
+              </p>
+            </header>
+
+            <!-- Home View -->
+            <nav class="menu-panel menu-home" data-panel="home" aria-label="Primary Navigation">
+              <button type="button" class="menu-btn menu-btn-primary" id="btn-play">
+                <span class="btn-led led-blue" aria-hidden="true"></span>
+                <span class="btn-label">PLAY GAME</span>
+                <span class="btn-meta">DEPLOY</span>
+              </button>
+              <button type="button" class="menu-btn" id="btn-levels">
+                <span class="btn-led led-yellow" aria-hidden="true"></span>
+                <span class="btn-label">LEVEL SELECTION</span>
+                <span class="btn-meta">3 SECTORS</span>
+              </button>
+              <button type="button" class="menu-btn" id="btn-howto">
+                <span class="btn-led led-blue" aria-hidden="true"></span>
+                <span class="btn-label">HOW TO PLAY</span>
+                <span class="btn-meta">BRIEFING</span>
+              </button>
+              <button type="button" class="menu-btn" id="btn-sound">
+                <span class="btn-led led-yellow" aria-hidden="true"></span>
+                <span class="btn-label">SOUND SETTINGS</span>
+                <span class="btn-meta" id="menu-sound-badge">AUDIO ON</span>
+              </button>
+              <button type="button" class="menu-btn" id="btn-credits">
+                <span class="btn-led led-red" aria-hidden="true"></span>
+                <span class="btn-label">CREDITS</span>
+                <span class="btn-meta">PERSONNEL</span>
+              </button>
+            </nav>
+
+            <!-- Level Selection View -->
+            <section class="menu-panel menu-subpanel" data-panel="levels" aria-label="Level Selection" hidden>
+              <div class="subpanel-head">
+                <h2>LEVEL SELECTION</h2>
+                <button type="button" class="btn-back" data-back>BACK</button>
+              </div>
+              <div class="level-grid" id="level-grid"></div>
+            </section>
+
+            <!-- How To Play View -->
+            <section class="menu-panel menu-subpanel" data-panel="howto" aria-label="How To Play" hidden>
+              <div class="subpanel-head">
+                <h2>HOW TO PLAY</h2>
+                <button type="button" class="btn-back" data-back>BACK</button>
+              </div>
+              <div class="howto-grid">
+                <article class="info-card">
+                  <h3>MOVEMENT</h3>
+                  <p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow</kbd> keys to move across the facility grid.</p>
+                </article>
+                <article class="info-card">
+                  <h3>COLLISION</h3>
+                  <p>Reinforced walls and server pillars block movement. Watch for impact flashes.</p>
+                </article>
+                <article class="info-card">
+                  <h3>OBJECTIVE</h3>
+                  <p>Navigate hazard corridors and step onto the glowing green Security Terminal to clear the sector.</p>
+                </article>
+                <article class="info-card">
+                  <h3>CONTROLS</h3>
+                  <p>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause, and <kbd>R</kbd> to reset the current sector.</p>
+                </article>
+              </div>
+            </section>
+
+            <!-- Sound Settings View -->
+            <section class="menu-panel menu-subpanel" data-panel="sound" aria-label="Sound Settings" hidden>
+              <div class="subpanel-head">
+                <h2>SOUND SETTINGS</h2>
+                <button type="button" class="btn-back" data-back>BACK</button>
+              </div>
+              <div class="settings-list">
+                <div class="setting-row">
+                  <div>
+                    <span class="setting-name">MASTER AUDIO</span>
+                    <span class="setting-desc">Enable or mute synthesized facility SFX</span>
+                  </div>
+                  <button type="button" class="btn-toggle" id="toggle-audio" aria-pressed="true">
+                    ENABLED
+                  </button>
+                </div>
+                <div class="setting-row">
+                  <label for="slider-sfx" class="setting-label-wrap">
+                    <span class="setting-name">SFX VOLUME</span>
+                    <span class="setting-desc" id="sfx-vol-label">70%</span>
+                  </label>
+                  <input type="range" id="slider-sfx" min="0" max="100" value="70">
+                </div>
+                <div class="setting-row">
+                  <label for="slider-ui" class="setting-label-wrap">
+                    <span class="setting-name">UI FEEDBACK VOLUME</span>
+                    <span class="setting-desc" id="ui-vol-label">60%</span>
+                  </label>
+                  <input type="range" id="slider-ui" min="0" max="100" value="60">
+                </div>
+                <div class="settings-actions">
+                  <button type="button" class="btn-secondary" id="btn-test-sound">TEST AUDIO SIGNAL</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Credits View -->
+            <section class="menu-panel menu-subpanel" data-panel="credits" aria-label="Credits" hidden>
+              <div class="subpanel-head">
+                <h2>CREDITS</h2>
+                <button type="button" class="btn-back" data-back>BACK</button>
+              </div>
+              <div class="credits-box">
+                <p class="credits-title">SECURITY SHIFT</p>
+                <p class="credits-line"><span>ARCHITECTURE &amp; ENGINE</span> <strong>HTML5 Canvas / Vanilla JS</strong></p>
+                <p class="credits-line"><span>INTERFACE &amp; LIGHTING</span> <strong>Futuristic Facility UI</strong></p>
+                <p class="credits-line"><span>AUDIO SYNTHESIS</span> <strong>Web Audio API</strong></p>
+                <p class="credits-line"><span>BUILD PHASE</span> <strong>Phase 02 — Main Menu &amp; Interface</strong></p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- In-Game Pause / Complete Overlay -->
         <section
           class="overlay"
           id="game-overlay"
           aria-live="polite"
-          data-visible="true"
+          data-visible="false"
         >
           <div class="overlay-card">
-            <p class="overlay-tag" id="overlay-tag">PHASE 01 // FOUNDATION</p>
-            <h2 class="overlay-heading" id="overlay-title">SECURITY SHIFT</h2>
+            <p class="overlay-tag" id="overlay-tag">SHIFT SUSPENDED</p>
+            <h2 class="overlay-heading" id="overlay-title">PAUSED</h2>
             <p class="overlay-copy" id="overlay-message">
-              Navigate the facility grid, test structural collision, and reach the active Security Terminal.
+              Facility systems are on hold. Resume your patrol when ready.
             </p>
             <div class="overlay-controls">
               <button type="button" class="btn-primary" id="overlay-action">
-                BEGIN SHIFT
+                RESUME SHIFT
+              </button>
+              <button type="button" class="btn-secondary" id="overlay-menu">
+                MAIN MENU
               </button>
             </div>
             <p class="overlay-hint" id="overlay-hint">
@@ -71,7 +215,7 @@
         </div>
         <div class="telemetry-item">
           <span class="telemetry-label">STATE</span>
-          <span class="telemetry-value" id="hud-state">TITLE</span>
+          <span class="telemetry-value" id="hud-state">MAIN_MENU</span>
         </div>
         <div class="telemetry-hints">
           <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> Move</span>

@@ -21,7 +21,7 @@
       HAZARD: 4,
     }),
     STATES: Object.freeze({
-      TITLE: 'TITLE',
+      MAIN_MENU: 'MAIN_MENU',
       PLAYING: 'PLAYING',
       PAUSED: 'PAUSED',
       COMPLETE: 'COMPLETE',
@@ -34,34 +34,83 @@
       WALL_TOP: '#25354d',
       WALL_TRIM: '#38bdf8',
       PILLAR_BASE: '#152033',
-      PILLAR_CORE: '#0f172a',
       HAZARD_STRIPE: 'rgba(251, 191, 36, 0.16)',
       TERMINAL_GLOW: 'rgba(52, 211, 153, 0.22)',
       TERMINAL_CORE: '#34d399',
       PLAYER_BODY: '#38bdf8',
       PLAYER_VISOR: '#e0f2fe',
       PLAYER_SHADOW: 'rgba(0, 0, 0, 0.45)',
-      BUMP_FLASH: '#fb7185',
+      BUMP_FLASH: '#ff3b5c',
     }),
   });
 
   /**
-   * Sector 01 layout (20 cols x 12 rows).
-   * 0 = Floor, 1 = Wall, 2 = Server Pillar, 3 = Security Terminal, 4 = Hazard Strip
+   * Playable facility sectors selectable from the Main Menu.
    */
-  const SECTOR_01_LAYOUT = [
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 0, 2, 0, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 0, 0, 2, 3, 0, 1],
-    [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 1, 0, 0, 1, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 1, 4, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 4, 4, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 2, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 2, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  const LEVELS = [
+    {
+      id: 0,
+      code: '01 // PERIMETER',
+      name: 'Perimeter Gate',
+      description: 'Outer security wing with server pillars and hazard airlocks.',
+      start: { col: 2, row: 9 },
+      layout: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 2, 0, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 0, 0, 2, 3, 0, 1],
+        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 1, 4, 4, 1, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 1, 4, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 4, 4, 1, 1, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 2, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 2, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      ],
+    },
+    {
+      id: 1,
+      code: '02 // SERVER CORE',
+      name: 'Data Nexus',
+      description: 'Dense server rack maze protecting the central terminal.',
+      start: { col: 1, row: 2 },
+      layout: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 1],
+        [1, 0, 0, 0, 4, 0, 1, 0, 2, 3, 2, 0, 0, 1, 0, 4, 0, 0, 0, 1],
+        [1, 1, 4, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 4, 1, 1],
+        [1, 0, 0, 0, 0, 0, 1, 1, 4, 1, 1, 4, 1, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1],
+        [1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1],
+        [1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      ],
+    },
+    {
+      id: 2,
+      code: '03 // REACTOR VAULT',
+      name: 'Reactor Vault',
+      description: 'High-security containment corridor with narrow choke points.',
+      start: { col: 1, row: 10 },
+      layout: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 1],
+        [1, 0, 1, 1, 1, 0, 1, 0, 2, 1, 1, 2, 0, 1, 0, 1, 1, 1, 0, 1],
+        [1, 0, 1, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 1, 0, 1],
+        [1, 0, 1, 0, 2, 1, 1, 1, 4, 1, 1, 4, 1, 1, 1, 2, 0, 1, 0, 1],
+        [1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1],
+        [1, 0, 1, 1, 1, 0, 2, 0, 1, 4, 4, 1, 0, 2, 0, 1, 1, 1, 0, 1],
+        [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 1, 4, 0, 1, 1, 4, 1, 1, 0, 0, 1, 1, 4, 1, 1, 0, 4, 1, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 2, 0, 0, 1, 0, 0, 2, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      ],
+    },
   ];
 
   const DIRECTION_VECTORS = Object.freeze({
@@ -81,6 +130,71 @@
     ArrowRight: 'RIGHT',
     KeyD: 'RIGHT',
   });
+
+  /**
+   * Lightweight Web Audio API synthesizer for UI and gameplay SFX.
+   */
+  class SoundManager {
+    constructor() {
+      this.enabled = true;
+      this.sfxVolume = 0.7;
+      this.uiVolume = 0.6;
+      this.ctx = null;
+    }
+
+    ensureContext() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    playTone(freq, duration, type, volume) {
+      const ctx = this.ensureContext();
+      if (!ctx || volume <= 0) return;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(volume * 0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    playHover() {
+      this.playTone(640, 0.045, 'sine', this.uiVolume * 0.5);
+    }
+
+    playClick() {
+      this.playTone(880, 0.07, 'triangle', this.uiVolume);
+    }
+
+    playMove() {
+      this.playTone(320, 0.04, 'sine', this.sfxVolume * 0.45);
+    }
+
+    playBump() {
+      this.playTone(135, 0.11, 'sawtooth', this.sfxVolume * 0.7);
+    }
+
+    playComplete() {
+      this.playTone(523.25, 0.12, 'triangle', this.sfxVolume);
+      setTimeout(() => this.playTone(659.25, 0.14, 'triangle', this.sfxVolume), 90);
+      setTimeout(() => this.playTone(783.99, 0.2, 'triangle', this.sfxVolume), 180);
+    }
+  }
 
   /**
    * Tracks keyboard state and queues directional inputs for crisp grid traversal.
@@ -123,6 +237,7 @@
         event.preventDefault();
         this.onActionCallback?.('RESET');
       } else if (event.code === 'Enter' || event.code === 'Space') {
+        if (document.activeElement?.tagName === 'BUTTON') return;
         event.preventDefault();
         this.onActionCallback?.('CONFIRM');
       }
@@ -154,6 +269,10 @@
    */
   class FacilityMap {
     constructor(layout) {
+      this.loadLayout(layout);
+    }
+
+    loadLayout(layout) {
       this.grid = layout.map((row) => [...row]);
       this.rows = this.grid.length;
       this.cols = this.grid[0].length;
@@ -243,7 +362,6 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x + pad + 0.5, y + pad + 0.5, size - pad * 2 - 1, size - pad * 2 - 1);
 
-      // Blinking server rack indicator LED
       const pulse = Math.sin(elapsedSec * 3.5 + phaseOffset) > 0;
       ctx.fillStyle = pulse ? CONFIG.COLORS.WALL_TRIM : '#1e3a5f';
       ctx.fillRect(x + size * 0.5 - 3, y + pad + 6, 6, 3);
@@ -273,6 +391,10 @@
    */
   class Player {
     constructor(startCol, startRow) {
+      this.setSpawn(startCol, startRow);
+    }
+
+    setSpawn(startCol, startRow) {
       this.startCol = startCol;
       this.startRow = startRow;
       this.reset();
@@ -291,7 +413,7 @@
       this.bumpVec = { dx: 0, dy: 0 };
     }
 
-    tryMove(direction, map) {
+    tryMove(direction, map, sound) {
       if (this.isMoving || !direction) return false;
 
       this.facing = direction;
@@ -302,6 +424,7 @@
       if (!map.isWalkable(nextCol, nextRow)) {
         this.bumpTimer = CONFIG.BUMP_DURATION_SEC;
         this.bumpVec = vec;
+        sound?.playBump();
         return false;
       }
 
@@ -311,10 +434,11 @@
       this.row = nextRow;
       this.isMoving = true;
       this.moveProgress = 0;
+      sound?.playMove();
       return true;
     }
 
-    update(dt, input, map, onStepComplete) {
+    update(dt, input, map, sound, onStepComplete) {
       if (this.bumpTimer > 0) {
         this.bumpTimer = Math.max(0, this.bumpTimer - dt);
       }
@@ -333,14 +457,13 @@
       if (!this.isMoving) {
         const nextDir = input.consumeDirection();
         if (nextDir) {
-          this.tryMove(nextDir, map);
+          this.tryMove(nextDir, map, sound);
         }
       }
     }
 
     getRenderPosition() {
       const t = this.isMoving ? this.moveProgress : 0;
-      // Ease-out quad for crisp grid snap
       const eased = 1 - (1 - t) * (1 - t);
       const interpCol = this.fromCol + (this.col - this.fromCol) * eased;
       const interpRow = this.fromRow + (this.row - this.fromRow) * eased;
@@ -364,13 +487,11 @@
       const radius = CONFIG.TILE_SIZE * 0.31;
       const isBumping = this.bumpTimer > 0;
 
-      // Ground shadow
       ctx.fillStyle = CONFIG.COLORS.PLAYER_SHADOW;
       ctx.beginPath();
       ctx.ellipse(x, y + radius * 0.72, radius * 0.9, radius * 0.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Operative chassis
       ctx.fillStyle = isBumping ? CONFIG.COLORS.BUMP_FLASH : CONFIG.COLORS.PLAYER_BODY;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -380,7 +501,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Directional visor
       const vec = DIRECTION_VECTORS[this.facing];
       ctx.fillStyle = CONFIG.COLORS.PLAYER_VISOR;
       ctx.beginPath();
@@ -396,25 +516,162 @@
   }
 
   /**
-   * Synchronizes DOM HUD elements and state overlays with the game state machine.
+   * Manages the Main Menu views, level selection, sound controls, and HUD sync.
    */
-  class HUDController {
-    constructor() {
+  class InterfaceController {
+    constructor(sound) {
+      this.sound = sound;
+
+      // HUD
       this.levelEl = document.getElementById('hud-level');
       this.statusEl = document.getElementById('hud-status');
       this.objectiveEl = document.getElementById('hud-objective');
       this.coordsEl = document.getElementById('hud-coords');
       this.stateEl = document.getElementById('hud-state');
 
+      // Main Menu
+      this.mainMenuEl = document.getElementById('main-menu');
+      this.menuSelectedLevelEl = document.getElementById('menu-selected-level');
+      this.menuSoundBadgeEl = document.getElementById('menu-sound-badge');
+      this.panels = [...this.mainMenuEl.querySelectorAll('[data-panel]')];
+      this.levelGridEl = document.getElementById('level-grid');
+
+      // Sound controls
+      this.toggleAudioBtn = document.getElementById('toggle-audio');
+      this.sfxSlider = document.getElementById('slider-sfx');
+      this.uiSlider = document.getElementById('slider-ui');
+      this.sfxVolLabel = document.getElementById('sfx-vol-label');
+      this.uiVolLabel = document.getElementById('ui-vol-label');
+      this.testSoundBtn = document.getElementById('btn-test-sound');
+
+      // In-game Overlay
       this.overlayEl = document.getElementById('game-overlay');
       this.overlayTagEl = document.getElementById('overlay-tag');
       this.overlayTitleEl = document.getElementById('overlay-title');
       this.overlayMessageEl = document.getElementById('overlay-message');
       this.overlayActionEl = document.getElementById('overlay-action');
+      this.overlayMenuEl = document.getElementById('overlay-menu');
     }
 
-    bindOverlayAction(handler) {
-      this.overlayActionEl.addEventListener('click', handler);
+    init({ onPlay, onSelectLevel, onOverlayAction, onReturnToMenu }) {
+      this.buildLevelCards(onSelectLevel);
+      this.bindMenuNavigation(onPlay);
+      this.bindSoundSettings();
+
+      this.overlayActionEl.addEventListener('click', () => {
+        this.sound.playClick();
+        onOverlayAction();
+      });
+      this.overlayMenuEl.addEventListener('click', () => {
+        this.sound.playClick();
+        onReturnToMenu();
+      });
+
+      this.mainMenuEl.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('mouseenter', () => this.sound.playHover());
+      });
+    }
+
+    buildLevelCards(onSelectLevel) {
+      const cards = LEVELS.map((level, index) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'level-card';
+        card.dataset.levelId = String(level.id);
+        card.dataset.selected = index === 0 ? 'true' : 'false';
+
+        const code = document.createElement('span');
+        code.className = 'level-code';
+        code.textContent = level.code;
+
+        const name = document.createElement('span');
+        name.className = 'level-name';
+        name.textContent = level.name;
+
+        const desc = document.createElement('span');
+        desc.className = 'level-desc';
+        desc.textContent = level.description;
+
+        card.append(code, name, desc);
+        card.addEventListener('click', () => {
+          this.sound.playClick();
+          onSelectLevel(level.id);
+          this.setSelectedLevel(level);
+          this.showMenuView('home');
+        });
+        return card;
+      });
+
+      this.levelGridEl.replaceChildren(...cards);
+    }
+
+    bindMenuNavigation(onPlay) {
+      document.getElementById('btn-play').addEventListener('click', () => {
+        this.sound.playClick();
+        onPlay();
+      });
+      document.getElementById('btn-levels').addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuView('levels');
+      });
+      document.getElementById('btn-howto').addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuView('howto');
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuView('sound');
+      });
+      document.getElementById('btn-credits').addEventListener('click', () => {
+        this.sound.playClick();
+        this.showMenuView('credits');
+      });
+
+      this.mainMenuEl.querySelectorAll('[data-back]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.showMenuView('home');
+        });
+      });
+    }
+
+    bindSoundSettings() {
+      this.toggleAudioBtn.addEventListener('click', () => {
+        this.sound.enabled = !this.sound.enabled;
+        this.toggleAudioBtn.setAttribute('aria-pressed', String(this.sound.enabled));
+        this.toggleAudioBtn.textContent = this.sound.enabled ? 'ENABLED' : 'MUTED';
+        this.menuSoundBadgeEl.textContent = this.sound.enabled ? 'AUDIO ON' : 'MUTED';
+        if (this.sound.enabled) this.sound.playClick();
+      });
+
+      this.sfxSlider.addEventListener('input', () => {
+        this.sound.sfxVolume = Number(this.sfxSlider.value) / 100;
+        this.sfxVolLabel.textContent = `${this.sfxSlider.value}%`;
+      });
+
+      this.uiSlider.addEventListener('input', () => {
+        this.sound.uiVolume = Number(this.uiSlider.value) / 100;
+        this.uiVolLabel.textContent = `${this.uiSlider.value}%`;
+      });
+
+      this.testSoundBtn.addEventListener('click', () => {
+        this.sound.playComplete();
+      });
+    }
+
+    showMenuView(viewName) {
+      this.mainMenuEl.dataset.view = viewName;
+      for (const panel of this.panels) {
+        panel.hidden = panel.dataset.panel !== viewName;
+      }
+    }
+
+    setSelectedLevel(level) {
+      this.levelEl.textContent = level.code;
+      this.menuSelectedLevelEl.textContent = level.code;
+      for (const card of this.levelGridEl.querySelectorAll('.level-card')) {
+        card.dataset.selected = card.dataset.levelId === String(level.id) ? 'true' : 'false';
+      }
     }
 
     updateTelemetry(player, state) {
@@ -424,23 +681,21 @@
       this.stateEl.textContent = state;
     }
 
-    syncState(state) {
-      this.levelEl.textContent = '01 // PERIMETER';
+    syncState(state, level) {
+      this.levelEl.textContent = level.code;
       this.stateEl.textContent = state;
 
-      if (state === CONFIG.STATES.TITLE) {
+      if (state === CONFIG.STATES.MAIN_MENU) {
         this.setStatus('STANDBY', 'ready');
-        this.objectiveEl.textContent = 'Access Security Terminal';
-        this.showOverlay(
-          'PHASE 01 // FOUNDATION',
-          'SECURITY SHIFT',
-          'Navigate the facility grid, test wall and pillar collision, and reach the Security Terminal.',
-          'BEGIN SHIFT',
-        );
+        this.objectiveEl.textContent = 'Select Operation';
+        this.mainMenuEl.dataset.visible = 'true';
+        this.overlayEl.dataset.visible = 'false';
+        this.showMenuView('home');
       } else if (state === CONFIG.STATES.PLAYING) {
         this.setStatus('ACTIVE', 'active');
         this.objectiveEl.textContent = 'Access Security Terminal';
-        this.hideOverlay();
+        this.mainMenuEl.dataset.visible = 'false';
+        this.overlayEl.dataset.visible = 'false';
       } else if (state === CONFIG.STATES.PAUSED) {
         this.setStatus('PAUSED', 'paused');
         this.showOverlay(
@@ -455,7 +710,7 @@
         this.showOverlay(
           'OBJECTIVE COMPLETE',
           'SHIFT CLEARED',
-          'Security Terminal reached and perimeter grid verified. Ready for next phase.',
+          `${level.name} verified. Replay sector or return to Main Menu.`,
           'REPLAY SECTOR',
         );
       }
@@ -473,10 +728,6 @@
       this.overlayActionEl.textContent = buttonLabel;
       this.overlayEl.dataset.visible = 'true';
     }
-
-    hideOverlay() {
-      this.overlayEl.dataset.visible = 'false';
-    }
   }
 
   /**
@@ -487,12 +738,16 @@
       this.canvas = document.getElementById('game-canvas');
       this.ctx = this.canvas.getContext('2d');
 
-      this.input = new InputManager();
-      this.map = new FacilityMap(SECTOR_01_LAYOUT);
-      this.player = new Player(2, 9);
-      this.hud = new HUDController();
+      this.currentLevelIndex = 0;
+      const initialLevel = LEVELS[this.currentLevelIndex];
 
-      this.state = CONFIG.STATES.TITLE;
+      this.sound = new SoundManager();
+      this.input = new InputManager();
+      this.map = new FacilityMap(initialLevel.layout);
+      this.player = new Player(initialLevel.start.col, initialLevel.start.row);
+      this.ui = new InterfaceController(this.sound);
+
+      this.state = CONFIG.STATES.MAIN_MENU;
       this.elapsedSec = 0;
       this.lastFrameTime = 0;
 
@@ -504,11 +759,15 @@
     init() {
       this.configureCanvasResolution();
       this.input.attach(this.handleAction);
-      this.hud.bindOverlayAction(() => this.handleAction('CONFIRM'));
+      this.ui.init({
+        onPlay: () => this.startShift(),
+        onSelectLevel: (levelId) => this.selectLevel(levelId),
+        onOverlayAction: () => this.handleAction('CONFIRM'),
+        onReturnToMenu: () => this.setState(CONFIG.STATES.MAIN_MENU),
+      });
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
-      this.setState(CONFIG.STATES.TITLE);
-      this.hud.updateTelemetry(this.player, this.state);
+      this.setState(CONFIG.STATES.MAIN_MENU);
 
       requestAnimationFrame((timestamp) => {
         this.lastFrameTime = timestamp;
@@ -523,24 +782,37 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    setState(nextState) {
-      this.state = nextState;
-      this.hud.syncState(nextState);
-      this.hud.updateTelemetry(this.player, nextState);
+    selectLevel(levelId) {
+      this.currentLevelIndex = levelId;
+      const level = LEVELS[levelId];
+      this.map.loadLayout(level.layout);
+      this.player.setSpawn(level.start.col, level.start.row);
+      this.ui.updateTelemetry(this.player, this.state);
     }
 
-    resetSector() {
-      this.player.reset();
+    startShift() {
+      const level = LEVELS[this.currentLevelIndex];
+      this.map.loadLayout(level.layout);
+      this.player.setSpawn(level.start.col, level.start.row);
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
     }
 
+    setState(nextState) {
+      this.state = nextState;
+      const level = LEVELS[this.currentLevelIndex];
+      this.ui.syncState(nextState, level);
+      this.ui.updateTelemetry(this.player, nextState);
+    }
+
     handleAction(action) {
       if (action === 'CONFIRM') {
-        if (this.state === CONFIG.STATES.TITLE || this.state === CONFIG.STATES.PAUSED) {
+        if (this.state === CONFIG.STATES.MAIN_MENU) {
+          this.startShift();
+        } else if (this.state === CONFIG.STATES.PAUSED) {
           this.setState(CONFIG.STATES.PLAYING);
         } else if (this.state === CONFIG.STATES.COMPLETE) {
-          this.resetSector();
+          this.startShift();
         }
         return;
       }
@@ -550,12 +822,14 @@
           this.setState(CONFIG.STATES.PAUSED);
         } else if (this.state === CONFIG.STATES.PAUSED) {
           this.setState(CONFIG.STATES.PLAYING);
+        } else if (this.state === CONFIG.STATES.MAIN_MENU) {
+          this.ui.showMenuView('home');
         }
         return;
       }
 
-      if (action === 'RESET') {
-        this.resetSector();
+      if (action === 'RESET' && this.state === CONFIG.STATES.PLAYING) {
+        this.startShift();
       }
     }
 
@@ -570,9 +844,10 @@
 
       if (this.state !== CONFIG.STATES.PLAYING) return;
 
-      this.player.update(dt, this.input, this.map, (col, row) => {
-        this.hud.updateTelemetry(this.player, this.state);
+      this.player.update(dt, this.input, this.map, this.sound, (col, row) => {
+        this.ui.updateTelemetry(this.player, this.state);
         if (this.map.getTile(col, row) === CONFIG.TILES.TERMINAL) {
+          this.sound.playComplete();
           this.setState(CONFIG.STATES.COMPLETE);
         }
       });
