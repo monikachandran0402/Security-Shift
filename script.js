@@ -96,27 +96,51 @@
     },
     {
       id: 1,
-      code: '02 // SERVER CORE',
-      name: 'Data Nexus',
-      description: 'Dense server rack maze with alternating scanner beams.',
-      start: { col: 1, row: 2 },
+      code: '02 // DOUBLE THREAT',
+      name: 'Double Threat',
+      description: 'Predict two cameras and moving laser barriers through narrow corridors.',
+      start: { col: 1, row: 10 },
       cameras: [
-        { col: 5, row: 6, range: 3, schedule: ['RIGHT', 'OFF', 'LEFT', 'OFF'] },
-        { col: 9, row: 1, range: 2, schedule: ['DOWN', 'OFF', 'DOWN', 'OFF'] },
-        { col: 14, row: 6, range: 3, schedule: ['OFF', 'LEFT', 'OFF', 'UP'] },
+        { col: 5, row: 7, range: 3, schedule: ['DOWN', 'OFF', 'LEFT', 'OFF'] },
+        { col: 15, row: 2, range: 3, schedule: ['OFF', 'DOWN', 'DOWN', 'OFF'] },
+      ],
+      movingLasers: [
+        {
+          schedule: [
+            [{ col: 8, row: 7 }, { col: 8, row: 8 }, { col: 8, row: 9 }],
+            [{ col: 9, row: 7 }, { col: 9, row: 8 }, { col: 9, row: 9 }],
+            [{ col: 10, row: 7 }, { col: 10, row: 8 }, { col: 10, row: 9 }],
+            [],
+          ],
+        },
+        {
+          schedule: [
+            [{ col: 12, row: 2 }, { col: 13, row: 2 }, { col: 14, row: 2 }],
+            [{ col: 12, row: 3 }, { col: 13, row: 3 }, { col: 14, row: 3 }],
+            [{ col: 12, row: 4 }, { col: 13, row: 4 }, { col: 14, row: 4 }],
+            [{ col: 12, row: 3 }, { col: 13, row: 3 }, { col: 14, row: 3 }],
+          ],
+        },
+      ],
+      hints: [
+        { col: 1, row: 10, text: 'START' },
+        { col: 7, row: 8, text: 'SAFE 1' },
+        { col: 11, row: 8, text: 'SAFE 2' },
+        { col: 16, row: 4, text: 'SAFE 3' },
+        { col: 18, row: 2, text: 'EXIT' },
       ],
       layout: [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-        [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1],
-        [1, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 1],
-        [1, 0, 0, 0, 5, 0, 1, 0, 2, 3, 2, 0, 0, 1, 0, 5, 0, 0, 0, 1],
-        [1, 1, 5, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 4, 1, 1],
-        [1, 0, 0, 0, 0, 0, 1, 1, 5, 1, 1, 5, 1, 1, 0, 0, 0, 0, 0, 1],
-        [1, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 1],
-        [1, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1],
-        [1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1],
-        [1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1],
-        [1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 1],
+        [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 0, 2, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 3, 1],
+        [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1],
+        [1, 1, 0, 1, 1, 4, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 5, 1, 1, 1, 1, 1, 0, 1],
+        [1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 1, 0, 0, 0, 0, 0, 4, 4, 4, 0, 0, 1, 0, 2, 1, 1, 1, 1],
+        [1, 0, 1, 0, 0, 0, 0, 0, 4, 4, 4, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 0, 1, 0, 1, 0, 1, 1, 4, 4, 4, 1, 0, 1, 1, 1, 1, 2, 0, 1],
+        [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
       ],
     },
@@ -313,21 +337,25 @@
   }
 
   /**
-   * Predictable 4-phase security cycle clock and camera manager.
+   * Predictable 4-phase security cycle clock, cameras, and moving laser barriers.
    */
   class SecurityCycleSystem {
     constructor() {
       this.cycleTime = 0;
       this.cameras = [];
+      this.movingLasers = [];
     }
 
-    loadCameras(cameraDefs) {
+    loadHazards(cameraDefs, laserDefs = []) {
       this.cycleTime = 0;
       this.cameras = (cameraDefs ?? []).map((def) => ({
         col: def.col,
         row: def.row,
         range: def.range,
         schedule: [...def.schedule],
+      }));
+      this.movingLasers = (laserDefs ?? []).map((def) => ({
+        schedule: def.schedule.map((cells) => cells.map((c) => ({ ...c }))),
       }));
     }
 
@@ -375,12 +403,63 @@
           return true;
         }
       }
+      for (const laser of this.movingLasers) {
+        const cells = laser.schedule[phaseIndex] ?? [];
+        if (cells.some((c) => c.col === playerCol && c.row === playerRow)) {
+          return true;
+        }
+      }
       return false;
+    }
+
+    renderMovingLasers(ctx, info) {
+      const size = CONFIG.TILE_SIZE;
+
+      for (const laser of this.movingLasers) {
+        const activeCells = laser.schedule[info.phaseIndex] ?? [];
+        const nextCells = laser.schedule[info.nextPhaseIndex] ?? [];
+
+        // Preview next laser barrier position
+        if (nextCells.length > 0) {
+          const alpha = info.isWarning ? 0.45 : 0.16;
+          ctx.save();
+          ctx.strokeStyle = `rgba(251, 191, 36, ${alpha})`;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          for (const c of nextCells) {
+            ctx.strokeRect(c.col * size + 6, c.row * size + 6, size - 12, size - 12);
+          }
+          ctx.restore();
+        }
+
+        // Active moving laser barrier beam
+        if (activeCells.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 59, 92, 0.9)';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = '#ff3b5c';
+          ctx.shadowBlur = 10;
+
+          const first = activeCells[0];
+          const last = activeCells[activeCells.length - 1];
+          ctx.beginPath();
+          ctx.moveTo((first.col + 0.5) * size, (first.row + 0.5) * size);
+          ctx.lineTo((last.col + 0.5) * size, (last.row + 0.5) * size);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255, 59, 92, 0.22)';
+          for (const c of activeCells) {
+            ctx.fillRect(c.col * size + 3, c.row * size + 3, size - 6, size - 6);
+          }
+          ctx.restore();
+        }
+      }
     }
 
     render(ctx, map) {
       const size = CONFIG.TILE_SIZE;
       const info = this.getCycleInfo();
+      this.renderMovingLasers(ctx, info);
 
       for (const cam of this.cameras) {
         const currentDir = cam.schedule[info.phaseIndex];
@@ -1109,7 +1188,7 @@
       this.input = new InputManager();
       this.map = new FacilityMap(initialLevel.layout);
       this.security = new SecurityCycleSystem();
-      this.security.loadCameras(initialLevel.cameras);
+      this.security.loadHazards(initialLevel.cameras, initialLevel.movingLasers);
       this.player = new Player(initialLevel.start.col, initialLevel.start.row);
       this.ui = new InterfaceController(this.sound);
 
@@ -1154,7 +1233,7 @@
       this.currentLevelIndex = levelId;
       const level = LEVELS[levelId];
       this.map.loadLayout(level.layout);
-      this.security.loadCameras(level.cameras);
+      this.security.loadHazards(level.cameras, level.movingLasers);
       this.player.setSpawn(level.start.col, level.start.row);
       this.ui.updateTelemetry(this.player, this.state);
       this.ui.updateTimeline(this.security.getCycleInfo());
@@ -1163,7 +1242,7 @@
     startShift() {
       const level = LEVELS[this.currentLevelIndex];
       this.map.loadLayout(level.layout);
-      this.security.loadCameras(level.cameras);
+      this.security.loadHazards(level.cameras, level.movingLasers);
       this.player.setSpawn(level.start.col, level.start.row);
       this.input.clear();
       this.setState(CONFIG.STATES.PLAYING);
