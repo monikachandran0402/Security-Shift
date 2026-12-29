@@ -1751,6 +1751,8 @@
       this.statusEl = document.getElementById('hud-status');
       this.objectiveEl = document.getElementById('hud-objective');
       this.coordsEl = document.getElementById('hud-coords');
+      this.hazardsEl = document.getElementById('hud-hazards');
+      this.exitEl = document.getElementById('hud-exit');
       this.stateEl = document.getElementById('hud-state');
       this.lockdownCellEl = document.getElementById('hud-lockdown-cell');
       this.lockdownEl = document.getElementById('hud-lockdown');
@@ -1957,6 +1959,18 @@
       }
       this.lockdownCellEl.hidden = false;
       this.lockdownEl.textContent = `${Math.max(0, remainingSec).toFixed(1)}s`;
+    }
+
+    updateHazardStatus(label, tone) {
+      if (!this.hazardsEl) return;
+      this.hazardsEl.textContent = label;
+      this.hazardsEl.dataset.tone = tone;
+    }
+
+    updateExitStatus(label, tone) {
+      if (!this.exitEl) return;
+      this.exitEl.textContent = label;
+      this.exitEl.dataset.tone = tone;
     }
 
     updateTelemetry(player, state) {
@@ -2352,6 +2366,7 @@
         const inSafeZone = this.security.isInSafeZone(this.player, this.map);
 
         if (hit) {
+          this.ui.updateHazardStatus(hit.fatal ? 'BREACH' : 'WARNING', hit.fatal ? 'danger' : 'warning');
           if (hit.fatal) {
             this.sound.playFailure();
             this.setState(CONFIG.STATES.DETECTED, hit.reason);
@@ -2370,6 +2385,14 @@
             }
           }
         } else {
+          const cycleInfo = this.security.getCycleInfo();
+          if (inSafeZone) {
+            this.ui.updateHazardStatus('SAFE ZONE', 'safe');
+          } else if (cycleInfo.isWarning) {
+            this.ui.updateHazardStatus('SHIFT SOON', 'warning');
+          } else {
+            this.ui.updateHazardStatus('ACTIVE', 'info');
+          }
           if (this.dangerTimer > 0) {
             this.dangerTimer = Math.max(0, this.dangerTimer - dt * 2.5);
           }
@@ -2377,6 +2400,10 @@
             this.ui.setWarning(false, inSafeZone);
           }
         }
+
+        // Exit status indicator
+        const isLocked = this.lockdownRemaining !== null && this.lockdownRemaining <= 10;
+        this.ui.updateExitStatus(isLocked ? 'CLOSING' : 'OPEN', isLocked ? 'warning' : 'safe');
       }
     }
 

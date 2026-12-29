@@ -288,6 +288,22 @@
     color: var(--text-primary);
   }
 
+  .telemetry-badge[data-tone="safe"] {
+    color: var(--accent-emerald);
+  }
+
+  .telemetry-badge[data-tone="warning"] {
+    color: var(--light-yellow);
+  }
+
+  .telemetry-badge[data-tone="danger"] {
+    color: var(--light-red);
+  }
+
+  .telemetry-badge[data-tone="info"] {
+    color: var(--light-blue);
+  }
+
   .telemetry-hints {
     display: flex;
     flex-wrap: wrap;
